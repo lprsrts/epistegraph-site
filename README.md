@@ -13,7 +13,7 @@
 | `404.html`, `robots.txt`, `sitemap.xml` | the page for a wrong address, and what search engines read |
 | `_headers` | how long browsers keep the pictures, and what they may do with the page |
 
-A push to `main` puts the page on Cloudflare with `.github/workflows/deploy.yml`, as the Worker `epistegraph` of `wrangler.jsonc`, which also names the domain. It needs two repository secrets: `CLOUDFLARE_API_TOKEN` (a token that may edit Workers scripts, and the routes and DNS of the domain) and `CLOUDFLARE_ACCOUNT_ID`.
+A push to `main` puts the page on Cloudflare with `.github/workflows/deploy.yml`, as the Worker `epistegraph` of `wrangler.jsonc`, which also names the domain. It needs two secrets in the environment `cloudflare-deploy`: `CLOUDFLARE_API_TOKEN` (a token that may edit Workers scripts, and the routes and DNS of the domain) and `CLOUDFLARE_ACCOUNT_ID`.
 
 ## The passages
 
