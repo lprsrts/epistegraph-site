@@ -1,0 +1,1827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Epistegraph: find the passages your question rests on</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Epistegraph">
+<meta property="og:description" content="Find the passages in your own books, papers and notes that a question rests on, in the order to read them.">
+<meta property="og:url" content="https://epistegraph.com/">
+<meta property="og:site_name" content="Epistegraph">
+<meta property="og:image" content="https://epistegraph.com/images/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The name epistegraph, written in the nodes and links of a wide graph">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="A terminal app that finds the passages in your own books, papers, notes and code that a question rests on.">
+<link rel="canonical" href="https://epistegraph.com/">
+<meta name="theme-color" content="#fff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="images/icon.png">
+<link rel="apple-touch-icon" href="images/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#000,#fff);--soft:light-dark(#4a4a4a,#b9b9b9);--line:light-dark(#000,#fff);
+--sky:url(images/name-sky-white.png);--esky:url(images/e-sky-white.png);--graph:url(images/question-white.png);--print:none;--name:url(images/name-white.png)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--sky:url(images/name-sky-black.png);--esky:url(images/e-sky-black.png);--graph:url(images/question-black.png);--print:invert(1);--name:url(images/name-black.png)}}
+:root[data-theme=dark]{color-scheme:dark;--sky:url(images/name-sky-black.png);--esky:url(images/e-sky-black.png);--graph:url(images/question-black.png);--print:invert(1);--name:url(images/name-black.png)}
+:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 "Familjen Grotesk",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit;text-underline-offset:3px}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+h1,h2,h3,p,ol,ul,dl,dd,pre,figure{margin:0}
+h1,h2{font-weight:600;line-height:1.05;letter-spacing:-.02em;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,60px)}
+h2{font-size:clamp(30px,3.8vw,46px)}
+h3{font-size:20px;font-weight:600;line-height:1.25}
+.wrap{max-width:1240px;margin-inline:auto;padding-inline:max(16px,4vw)}
+section>.wrap{padding-block:clamp(48px,7vw,104px)}
+.soft{color:var(--soft)}
+
+nav{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-block:8px;font-weight:500}
+nav b{font-size:20px;font-weight:600}
+nav div{display:flex;gap:clamp(12px,2.4vw,32px)}
+nav a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
+nav a:hover{text-decoration:underline}
+
+.sky{height:min(41.6vw,54vh);min-height:240px;background:var(--sky) center/cover}
+.intro{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(24px,5vw,80px);align-items:end;padding-block:clamp(28px,4vw,56px)}
+.intro p{font-size:clamp(17px,1.5vw,20px)}
+.go{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+.go a{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border:2px solid var(--line);border-radius:24px;font-weight:600;text-decoration:none}
+.go a:first-child,.go a:hover{background:var(--ink);color:var(--bg)}
+
+.shots{container-type:inline-size;padding-bottom:clamp(48px,7vw,104px)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.tabs button{min-height:44px;padding:0 18px;border:2px solid var(--line);border-radius:22px;background:none;color:inherit;font:600 16px/1 "Familjen Grotesk",system-ui,sans-serif;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.shots>p{min-height:3.1em;max-width:70ch;margin-bottom:16px}
+.term{background:light-dark(#f3eee1,#14143a);color:light-dark(#14143a,#f2ede0);border-radius:16px;border:2px solid var(--line);overflow:hidden}
+.term .list{max-height:min(47em,74vh);overflow:hidden auto;padding-top:1.1em;scrollbar-color:light-dark(#b9b2a0,#46509a) transparent}
+.term .foot{padding:.9em 0 1.1em}
+.term .scr>pre:only-child{padding-block:1.1em}
+.term pre{margin-inline:auto;width:var(--n);font-family:Menlo,ui-monospace,"Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace;line-height:1.3;overflow:hidden;font-variant-ligatures:none}
+.term span[class*=g]{padding-block:.16em}
+.term .b{font-weight:700}.term .u{text-decoration:underline}
+.term .o{position:relative;display:inline-block;width:0;height:1.3em;vertical-align:top}
+.term .o::before{content:""}
+.term .o img{position:absolute;left:0;top:calc(var(--f)*-1.3em);width:calc(var(--c)*1ch);height:calc(var(--r)*1.3em);max-width:none;clip-path:inset(calc(var(--f)*1.3em) calc((var(--c) - var(--w))*1ch) calc((var(--r) - var(--v) - var(--f))*1.3em) 0);filter:var(--print)}
+.term .p{display:block;width:44ch;margin-left:1ch;padding:.5em .5ch .3em}
+.term .p img{display:block;width:100%;height:auto;filter:var(--print)}
+.c0{color:light-dark(#14143a,#f2ede0)}.g0{background:light-dark(transparent,transparent)}.c1{color:light-dark(#14143a,#f2ede0)}.c2{color:light-dark(#7d5c05,#fed800)}.c3{color:light-dark(#2c3ec4,#fed800)}.c4{color:light-dark(#1f1e1d,#e0e0e5)}.c5{color:light-dark(#646275,#a19ea3)}.c6{color:light-dark(#b9b2a6,#3d4694)}.g1{background:light-dark(#f7e39a,#232b6b)}.c7{color:light-dark(#2c3ec4,#8ea2ff)}.c8{color:light-dark(#276f43,#8fd6a4)}.c9{color:light-dark(#98450d,#fea463)}.c10{color:light-dark(#c4185a,#ff78a5)}.g2{background:light-dark(#f5e8bd,#1b1f52)}.c11{color:light-dark(#646275,#14143a)}.g3{background:light-dark(transparent,#f2ede0)}.c12{color:light-dark(#f3eee1,#14143a)}.g4{background:light-dark(#14143a,#f2ede0)}.c13{color:light-dark(#f3eee1,#a19ea3)}.g5{background:light-dark(#14143a,transparent)}.g6{background:light-dark(#b9b2a6,#3d4694)}.c14{color:light-dark(#f3eee1,#f2ede0)}
+.term i{display:inline-block;width:1ch;font-style:normal;white-space:pre}
+.term .scr{--n:104ch}.term [data-w=mid]{--n:72ch}.term [data-w=slim]{--n:46ch}
+.term [data-w=wide]{font-size:min(calc(100cqw / 65),16px)}
+.term [data-w=mid]{font-size:calc(100cqw / 45.5);display:none}
+.term [data-w=slim]{font-size:calc(100cqw / 29);display:none}
+@container(max-width:860px){.term [data-w=wide]{display:none}.term [data-w=mid]{display:block}}
+@container(max-width:540px){.term [data-w=mid]{display:none}.term [data-w=slim]{display:block}}
+.term [hidden]{display:none!important}
+.note{margin-top:12px;font-size:15px;color:var(--soft)}
+
+.flip{background:var(--ink);color:var(--bg)}
+.flip .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,6vw,96px)}
+.flip ul{list-style:none;padding:0;display:grid;gap:26px}
+.flip li p{margin-top:4px;color:light-dark(#cfcfcf,#333)}
+
+.how{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(24px,5vw,80px);align-items:center;margin-top:clamp(24px,3vw,44px)}
+.pic{position:relative;aspect-ratio:1;background:var(--graph) center/contain no-repeat;max-width:600px;width:100%;margin-inline:auto}
+.pic b{position:absolute;transform:translate(-50%,-50%);font-size:clamp(20px,2.6vw,32px);line-height:1;color:#000;text-shadow:0 0 4px #fff,0 0 4px #fff,0 0 8px #fff,0 0 8px #fff}
+.pic .q{color:var(--bg);text-shadow:0 0 6px var(--ink),0 0 6px var(--ink);font-size:clamp(26px,3.4vw,42px)}
+.pic span{position:absolute;font-size:15px;line-height:1.25;color:var(--soft)}
+.steps{list-style:none;padding:0;display:grid;gap:22px}
+.steps p{margin-top:2px}
+.steps q{font-weight:600}
+
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,4vw,52px) clamp(24px,5vw,80px);margin-top:clamp(24px,3vw,44px)}
+.facts p{margin-top:6px}
+.rule{position:relative}
+.rule::before{content:"";position:absolute;top:0;inset-inline:max(16px,4vw);border-top:2px solid var(--line)}
+code{font:.88em/1.5 Menlo,ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+
+.keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(24px,5vw,80px);margin-top:clamp(20px,3vw,36px)}
+.keys div{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:12px;padding-block:11px;border-top:1px solid light-dark(#c9c9c9,#3c3c3c)}
+.keys dt{font-weight:600}
+
+.set{display:grid;gap:clamp(24px,3vw,36px);margin-top:clamp(24px,3vw,40px)}
+.set>li{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:12px clamp(24px,5vw,80px)}
+.set{list-style:none;padding:0}
+.code{position:relative;align-self:start;border-radius:14px;background:light-dark(#f3eee1,#14143a);color:light-dark(#14143a,#f2ede0);border:2px solid var(--line)}
+.code pre{min-height:56px;padding:16px 84px 16px 18px;font:14px/1.7 Menlo,ui-monospace,Consolas,monospace;overflow-x:auto}
+.code button{position:absolute;top:6px;right:6px;min-height:44px;padding:0 14px;border:0;border-radius:10px;background:var(--ink);color:var(--bg);font:600 14px/1 "Familjen Grotesk",system-ui,sans-serif;cursor:pointer}
+.limits{columns:2;column-gap:clamp(24px,5vw,80px);padding-left:1.1em;margin-top:28px}
+.limits li{break-inside:avoid;margin-bottom:12px}
+footer .name{height:min(24vw,320px);background:var(--name) center/contain no-repeat;max-width:1240px;margin:auto}
+footer p{text-align:center;padding-inline:16px}
+.links{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 28px;padding-block:8px 40px}
+.links a{display:inline-flex;align-items:center;min-height:44px}
+
+@media(max-width:860px){
+.intro,.flip .wrap,.how,.set>li{grid-template-columns:minmax(0,1fr)}
+.intro{align-items:start}
+}
+@media(max-width:600px){
+.sky{height:78vw;background-image:var(--esky)}
+.facts,.keys{grid-template-columns:minmax(0,1fr)}
+.limits{columns:1}
+nav a.x{display:none}
+.code pre{padding:16px 18px 58px;white-space:pre-wrap;overflow-wrap:anywhere}
+.code button{top:auto;bottom:6px}
+.pic span{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header>
+<nav class="wrap" aria-label="Main"><b>Epistegraph</b><div><a href="#screen">The app</a><a class="x" href="#how">How it searches</a><a class="x" href="#keys">Keys</a><a href="#install">Install</a><a href="https://github.com/lprsrts/epistegraph">GitHub</a></div></nav>
+<div class="sky" role="img" aria-label="The name epistegraph, written in the nodes and links of a wide graph"></div>
+<div class="wrap intro">
+<h1>Find the passages your question rests on</h1>
+<div>
+<p>Epistegraph is a terminal app for studying from your own books, papers, notes and code. Ask a question, and it finds the passages that settle it and puts them in the order in which they build on each other.</p>
+<p class="go"><a href="#install">Install it</a><a href="#screen">See the screen</a></p>
+</div>
+</div>
+</header>
+
+<main>
+<div class="wrap" id="screen">
+<div class="shots">
+<div class="tabs" role="tablist" aria-label="Screens of the app">
+<button role="tab" id="t-graph" aria-controls="term" aria-selected="true">Graph</button>
+<button role="tab" id="t-path" aria-controls="term" aria-selected="false" tabindex="-1">Path</button>
+<button role="tab" id="t-reason" aria-controls="term" aria-selected="false" tabindex="-1">Your reasoning</button>
+<button role="tab" id="t-compute" aria-controls="term" aria-selected="false" tabindex="-1">Compute</button>
+<button role="tab" id="t-commands" aria-controls="term" aria-selected="false" tabindex="-1">Commands</button>
+</div>
+<p id="about" aria-live="polite">The graph runs from your question down to what it rests on. Open a passage to see the phrases it uses, and the passages that give them.</p>
+<div class="term" id="term" role="tabpanel" aria-labelledby="t-graph">
+<div class="scr" data-s="graph" data-w="wide"><div class="list" tabindex="0" role="region" aria-label="The list, which scrolls"><pre>
+  <span class="c2 b">?</span> <span class="c3 b">Why does the derivative of the integral give back the function?</span>
+
+  <span class="c5">7 passages, each above what it needs</span> <span class="c6"><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i></span>
+      <span class="c2 b"><i>▾</i></span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 202 <i>·</i> statement</span>
+        <b class="o" style="--c:82;--r:10;--f:0;--v:10;--w:82"><img src="images/passages/e24851dc.png" alt="Theorem 5.3.3. Let 𝑓 : [𝑎, 𝑏] → ℝ be a Riemann integrable function. Define 𝐹(𝑥) ∫ 𝑥 𝑎 𝑓 . First, 𝐹 is continuous on [𝑎, 𝑏]. Second, if 𝑓 is continuous at 𝑐 ∈ [𝑎, 𝑏], then 𝐹 is differentiable at 𝑐 and 𝐹 ′ (𝑐) = 𝑓 (𝑐)." loading="lazy"></b>
+
+
+
+
+
+
+
+
+
+
+ <span class="g1">     </span><span class="c2 g1 b"><i>▾</i></span><span class="g1"> </span><span class="c1 g1 b">Basic Analysis I</span><span class="c5 g1">   p. 202 <i>·</i> proof</span><span class="g1">                                                 </span><span class="g1">             </span>
+ <span class="g1">       </span><b class="o" style="--c:82;--r:24;--f:0;--v:24;--w:82"><img src="images/passages/9474a3e5.png" alt="Now suppose 𝑓 is continuous at 𝑐. Let 𝜖 &gt; 0 be given. Let 𝛿 &gt; 0 be such that for 𝑥 ∈ [𝑎, 𝑏], |𝑥 - 𝑐| &lt; 𝛿 implies 𝑓 (𝑥) - 𝑓 (𝑐) &lt; 𝜖. In particular, for such 𝑥, we have 𝑓 (𝑐) - 𝜖 &lt; 𝑓 (𝑥) &lt; 𝑓 (𝑐) + 𝜖. Thus if 𝑥 &gt; 𝑐, then Of course, if 𝑓 is continuous on [𝑎, 𝑏], then it is automatically Riemann integrable, 𝐹 is differentiable on all of [𝑎, 𝑏] and 𝐹 ′ (𝑥) = 𝑓 (𝑥) for all 𝑥 ∈ [𝑎, 𝑏]. ( 𝑓 (𝑐) - 𝜖 ) (𝑥 - 𝑐) ≤ ∫ 𝑥 𝑐 𝑓 ≤ ( 𝑓 (𝑐) + 𝜖 ) (𝑥 - 𝑐). When 𝑐 &gt; 𝑥, then the inequalities are reversed. Therefore, assuming 𝑥 ≠ 𝑐, we get 𝑓 (𝑐) - 𝜖 ≤ ∫ 𝑥 𝑐 𝑓 𝑥 - 𝑐 ≤ 𝑓 (𝑐) + 𝜖. 𝐹(𝑥) - 𝐹(𝑐) 𝑥 - 𝑐 = ∫ 𝑥 𝑎 𝑓 - ∫ 𝑐 𝑎 𝑓 𝑥 - 𝑐 = ∫ 𝑥 𝑐 𝑓 𝑥 - 𝑐 , As" loading="lazy"></b><span class="g1">                                                                                  </span><span class="g1">             </span>
+ <span class="g1">       </span><span class="g1">                                                                                  </span><span class="g1">             </span>
+ <span class="g1">       </span><span class="g1">                                                                                  </span><span class="g1">             </span>
+ <span class="g1">       </span><span class="g1">                                                                                  </span><span class="g1">             </span>
+ <span class="g1">       </span><span class="g1">                                                                                  </span><span class="g1">             </span>
+ <span class="g1">       </span><span class="g1">                                                                                  </span><span class="g1">             </span>
+ <span class="g1">       </span><span class="g1">                                                                                  </span><span class="g1">             </span>
+ <span class="g1">       </span><span class="g1">                                                                                  </span><span class="g1">             </span>
+ <span class="g1">       </span><span class="g1">                                                                                  </span><span class="g1">             </span>
+ <span class="g1">       </span><span class="g1">                                                                                  </span><span class="g1">             </span>
+ <span class="g1">       </span><span class="g1">                                                                                  </span><span class="g1">             </span>
+ <span class="g1">       </span><span class="g1">                                                                                  </span><span class="g1">             </span>
+ <span class="g1">       </span><span class="g1">                                                                                  </span><span class="g1">             </span>
+ <span class="g1">       </span><span class="g1">                                                                                  </span><span class="g1">             </span>
+ <span class="g1">       </span><span class="g1">                                                                                  </span><span class="g1">             </span>
+ <span class="g1">       </span><span class="g1">                                                                                  </span><span class="g1">             </span>
+ <span class="g1">       </span><span class="g1">                                                                                  </span><span class="g1">             </span>
+ <span class="g1">       </span><span class="g1">                                                                                  </span><span class="g1">             </span>
+ <span class="g1">       </span><span class="g1">                                                                                  </span><span class="g1">             </span>
+ <span class="g1">       </span><span class="g1">                                                                                  </span><span class="g1">             </span>
+ <span class="g1">       </span><span class="g1">                                                                                  </span><span class="g1">             </span>
+ <span class="g1">       </span><span class="g1">                                                                                  </span><span class="g1">             </span>
+ <span class="g1">       </span><span class="g1">                                                                                  </span><span class="g1">             </span>
+ <span class="g1">       </span><span class="g1">                                                                                  </span><span class="g1">             </span>
+ <span class="g1">                                                                                                      </span>
+          <span class="c7"><i>↳</i></span> <span class="c7"><i>“</i><i>≤</i> <i>∫</i> <i>𝑥</i> <i>𝑐</i> <i>𝑓</i> <i>≤</i><i>”</i></span>
+              <span class="c2 b"><i>▸</i></span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 185 <i>·</i> statement</span>
+                <b class="o" style="--c:82;--r:13;--f:0;--v:13;--w:82"><img src="images/passages/cb0818b6.png" alt="Proposition 5.1.10. Let 𝑓 : [𝑎, 𝑏] → ℝ be a Riemann integrable function. Let 𝑚, 𝑀 ∈ ℝ be such that 𝑚 ≤ 𝑓 (𝑥) ≤ 𝑀 for all 𝑥 ∈ [𝑎, 𝑏]. Then 𝑚(𝑏 - 𝑎) ≤ ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎). A weaker form of this proposition is often useful: If 𝑓 (𝑥) ≤ 𝑀 for all 𝑥 ∈ [𝑎, 𝑏], then ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎)." loading="lazy"></b>
+
+
+
+
+
+
+
+
+
+
+
+
+              <span class="c2 b"><i>▸</i></span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 184 <i>·</i> proof</span>
+                <b class="o" style="--c:82;--r:16;--f:0;--v:16;--w:82"><img src="images/passages/df436c47.png" alt="Proposition 5.1.8. Let 𝑓 : [𝑎, 𝑏] → ℝ be a bounded function. Let 𝑚, 𝑀 ∈ ℝ be such that for all 𝑥 ∈ [𝑎, 𝑏], we have 𝑚 ≤ 𝑓 (𝑥) ≤ 𝑀. Then 𝑚(𝑏 - 𝑎) ≤ ∫ 𝑏 𝑎 𝑓 ≤ ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎). (5.2) Proof. By Proposition 5.1.2 , for every partition 𝑃, 𝑚(𝑏 - 𝑎) ≤ 𝐿(𝑃, 𝑓 ) ≤ 𝑈(𝑃, 𝑓 ) ≤ 𝑀(𝑏 - 𝑎). The inequality 𝑚(𝑏-𝑎) ≤ 𝐿(𝑃, 𝑓 ) implies 𝑚(𝑏-𝑎) ≤ ∫ 𝑏 𝑎 𝑓 . The inequality 𝑈(𝑃, 𝑓 ) ≤ 𝑀(𝑏-𝑎) implies ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎)." loading="lazy"></b>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+          <span class="c7"><i>↳</i></span> <span class="c7"><i>“</i><i>∫</i> <i>𝑥</i> <i>𝑎</i> <i>𝑓</i> - <i>∫</i> <i>𝑐</i> <i>𝑎</i> <i>𝑓</i><i>”</i></span>
+              <span class="c2 b"><i>▸</i></span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 192 <i>·</i> statement</span>
+                <b class="o" style="--c:82;--r:39;--f:0;--v:39;--w:82"><img src="images/passages/79694b87.png" alt="We wish to take the infimum on the right over all 𝑃1 and 𝑃2, and so we are taking the infimum over all partitions 𝑃 of [𝑎, 𝑐] that contain 𝑏. If 𝑄 is a partition of [𝑎, 𝑐] and 𝑃 = 𝑄 ∪ {𝑏}, then 𝑃 is a refinement of 𝑄 and so 𝑈(𝑄, 𝑓 ) ≥ 𝑈(𝑃, 𝑓 ). Therefore, taking an infimum only over the 𝑃 that contain 𝑏 is sufficient to find the infimum of 𝑈(𝑃, 𝑓 ) for all 𝑃. We obtain ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . □ Proposition 5.2.2. Let 𝑎 &lt; 𝑏 &lt; 𝑐. A function 𝑓 : [𝑎, 𝑐] → ℝ is Riemann integrable if and only if 𝑓 is Riemann integrable on [𝑎, 𝑏] and [𝑏, 𝑐]. If 𝑓 is Riemann integrable, then ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . Proof. Suppose 𝑓 ∈ R ( [𝑎, 𝑐] ) . Then it is bounded and ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 . The lemma gives ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 ≤ ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 = ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 . Thus the inequality is an equality: ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . As we also know ∫ 𝑏 𝑎 𝑓 ≤ ∫ 𝑏 𝑎 𝑓 and ∫ 𝑐 𝑏 𝑓 ≤ ∫ 𝑐 𝑏 𝑓 , we conclude ∫ 𝑏 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 and ∫ 𝑐 𝑏 𝑓 = ∫ 𝑐 𝑏 𝑓 . Thus 𝑓 is Riemann integrable on [𝑎, 𝑏] and [𝑏, 𝑐] and the desired formula holds." loading="lazy"></b>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <span class="c5">Figure</span> <span class="c1 b">Basic Analysis I, p. 200</span></pre></div><pre class="foot">  <span class="c5">7 passages. 1 phrase is still open.</span>
+<span class="c6"><i>╭</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>╮</i></span>
+<span class="c6"><i>│</i></span>  <span class="c5">Ask in plain words, or type / for the commands</span>                                                      <span class="c6"><i>│</i></span>
+<span class="c6"><i>╰</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>╯</i></span>
+  <span class="c2">Enter</span><span class="c5"> open the page   </span><span class="c2">Type</span><span class="c5"> ask about it   </span><span class="c2"><i>←</i></span><span class="c5"> close   </span><span class="c2">^K</span><span class="c5"> I know this   </span><span class="c2">^R</span><span class="c5"> my reasoning</span>
+  <span class="c2">^P</span><span class="c5"> in reading order   </span><span class="c2">^N</span><span class="c5"> new   </span><span class="c2">^O</span><span class="c5"> searches</span>
+  <span class="c5">all sources <i>·</i> claude-sonnet-5-6 <i>·</i> </span><span class="c8"><i>●</i></span><span class="c5"> search <i>·</i> </span><span class="c8"><i>●</i></span><span class="c5"> reranker</span></pre></div>
+<div class="scr" data-s="graph" data-w="mid"><div class="list" tabindex="0" role="region" aria-label="The list, which scrolls"><pre>
+  <span class="c2 b">?</span> <span class="c3 b">Why does the derivative of the integral give back the function?</span>
+
+  <span class="c5">7 passages, each above what it needs</span> <span class="c6"><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i></span>
+    <span class="c2 b"><i>▾</i></span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 202 <i>·</i> statement</span>
+      <b class="o" style="--c:50;--r:6;--f:0;--v:6;--w:50"><img src="images/passages/786a266c.png" alt="Theorem 5.3.3. Let 𝑓 : [𝑎, 𝑏] → ℝ be a Riemann integrable function. Define 𝐹(𝑥) ∫ 𝑥 𝑎 𝑓 . First, 𝐹 is continuous on [𝑎, 𝑏]. Second, if 𝑓 is continuous at 𝑐 ∈ [𝑎, 𝑏], then 𝐹 is differentiable at 𝑐 and 𝐹 ′ (𝑐) = 𝑓 (𝑐)." loading="lazy"></b>
+
+
+
+
+
+
+ <span class="g1">   </span><span class="c2 g1 b"><i>▾</i></span><span class="g1"> </span><span class="c1 g1 b">Basic Analysis I</span><span class="c5 g1">   p. 202 <i>·</i> proof</span><span class="g1">                 </span><span class="g1">               </span>
+ <span class="g1">     </span><b class="o" style="--c:50;--r:15;--f:0;--v:15;--w:50"><img src="images/passages/ade3f214.png" alt="Now suppose 𝑓 is continuous at 𝑐. Let 𝜖 &gt; 0 be given. Let 𝛿 &gt; 0 be such that for 𝑥 ∈ [𝑎, 𝑏], |𝑥 - 𝑐| &lt; 𝛿 implies 𝑓 (𝑥) - 𝑓 (𝑐) &lt; 𝜖. In particular, for such 𝑥, we have 𝑓 (𝑐) - 𝜖 &lt; 𝑓 (𝑥) &lt; 𝑓 (𝑐) + 𝜖. Thus if 𝑥 &gt; 𝑐, then Of course, if 𝑓 is continuous on [𝑎, 𝑏], then it is automatically Riemann integrable, 𝐹 is differentiable on all of [𝑎, 𝑏] and 𝐹 ′ (𝑥) = 𝑓 (𝑥) for all 𝑥 ∈ [𝑎, 𝑏]. ( 𝑓 (𝑐) - 𝜖 ) (𝑥 - 𝑐) ≤ ∫ 𝑥 𝑐 𝑓 ≤ ( 𝑓 (𝑐) + 𝜖 ) (𝑥 - 𝑐). When 𝑐 &gt; 𝑥, then the inequalities are reversed. Therefore, assuming 𝑥 ≠ 𝑐, we get 𝑓 (𝑐) - 𝜖 ≤ ∫ 𝑥 𝑐 𝑓 𝑥 - 𝑐 ≤ 𝑓 (𝑐) + 𝜖. 𝐹(𝑥) - 𝐹(𝑐) 𝑥 - 𝑐 = ∫ 𝑥 𝑎 𝑓 - ∫ 𝑐 𝑎 𝑓 𝑥 - 𝑐 = ∫ 𝑥 𝑐 𝑓 𝑥 - 𝑐 , As" loading="lazy"></b><span class="g1">                                                  </span><span class="g1">               </span>
+ <span class="g1">     </span><span class="g1">                                                  </span><span class="g1">               </span>
+ <span class="g1">     </span><span class="g1">                                                  </span><span class="g1">               </span>
+ <span class="g1">     </span><span class="g1">                                                  </span><span class="g1">               </span>
+ <span class="g1">     </span><span class="g1">                                                  </span><span class="g1">               </span>
+ <span class="g1">     </span><span class="g1">                                                  </span><span class="g1">               </span>
+ <span class="g1">     </span><span class="g1">                                                  </span><span class="g1">               </span>
+ <span class="g1">     </span><span class="g1">                                                  </span><span class="g1">               </span>
+ <span class="g1">     </span><span class="g1">                                                  </span><span class="g1">               </span>
+ <span class="g1">     </span><span class="g1">                                                  </span><span class="g1">               </span>
+ <span class="g1">     </span><span class="g1">                                                  </span><span class="g1">               </span>
+ <span class="g1">     </span><span class="g1">                                                  </span><span class="g1">               </span>
+ <span class="g1">     </span><span class="g1">                                                  </span><span class="g1">               </span>
+ <span class="g1">     </span><span class="g1">                                                  </span><span class="g1">               </span>
+ <span class="g1">     </span><span class="g1">                                                  </span><span class="g1">               </span>
+ <span class="g1">                                                                      </span>
+      <span class="c7"><i>↳</i></span> <span class="c7"><i>“</i><i>≤</i> <i>∫</i> <i>𝑥</i> <i>𝑐</i> <i>𝑓</i> <i>≤</i><i>”</i></span>
+        <span class="c2 b"><i>▸</i></span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 185 <i>·</i> statement</span>
+          <b class="o" style="--c:50;--r:8;--f:0;--v:8;--w:50"><img src="images/passages/0a185708.png" alt="Proposition 5.1.10. Let 𝑓 : [𝑎, 𝑏] → ℝ be a Riemann integrable function. Let 𝑚, 𝑀 ∈ ℝ be such that 𝑚 ≤ 𝑓 (𝑥) ≤ 𝑀 for all 𝑥 ∈ [𝑎, 𝑏]. Then 𝑚(𝑏 - 𝑎) ≤ ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎). A weaker form of this proposition is often useful: If 𝑓 (𝑥) ≤ 𝑀 for all 𝑥 ∈ [𝑎, 𝑏], then ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎)." loading="lazy"></b>
+
+
+
+
+
+
+
+        <span class="c2 b"><i>▸</i></span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 184 <i>·</i> proof</span>
+          <b class="o" style="--c:50;--r:10;--f:0;--v:10;--w:50"><img src="images/passages/60859fbb.png" alt="Proposition 5.1.8. Let 𝑓 : [𝑎, 𝑏] → ℝ be a bounded function. Let 𝑚, 𝑀 ∈ ℝ be such that for all 𝑥 ∈ [𝑎, 𝑏], we have 𝑚 ≤ 𝑓 (𝑥) ≤ 𝑀. Then 𝑚(𝑏 - 𝑎) ≤ ∫ 𝑏 𝑎 𝑓 ≤ ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎). (5.2) Proof. By Proposition 5.1.2 , for every partition 𝑃, 𝑚(𝑏 - 𝑎) ≤ 𝐿(𝑃, 𝑓 ) ≤ 𝑈(𝑃, 𝑓 ) ≤ 𝑀(𝑏 - 𝑎). The inequality 𝑚(𝑏-𝑎) ≤ 𝐿(𝑃, 𝑓 ) implies 𝑚(𝑏-𝑎) ≤ ∫ 𝑏 𝑎 𝑓 . The inequality 𝑈(𝑃, 𝑓 ) ≤ 𝑀(𝑏-𝑎) implies ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎)." loading="lazy"></b>
+
+
+
+
+
+
+
+
+
+      <span class="c7"><i>↳</i></span> <span class="c7"><i>“</i><i>∫</i> <i>𝑥</i> <i>𝑎</i> <i>𝑓</i> - <i>∫</i> <i>𝑐</i> <i>𝑎</i> <i>𝑓</i><i>”</i></span>
+        <span class="c2 b"><i>▸</i></span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 192 <i>·</i> statement</span>
+          <b class="o" style="--c:50;--r:24;--f:0;--v:24;--w:50"><img src="images/passages/68ad741b.png" alt="We wish to take the infimum on the right over all 𝑃1 and 𝑃2, and so we are taking the infimum over all partitions 𝑃 of [𝑎, 𝑐] that contain 𝑏. If 𝑄 is a partition of [𝑎, 𝑐] and 𝑃 = 𝑄 ∪ {𝑏}, then 𝑃 is a refinement of 𝑄 and so 𝑈(𝑄, 𝑓 ) ≥ 𝑈(𝑃, 𝑓 ). Therefore, taking an infimum only over the 𝑃 that contain 𝑏 is sufficient to find the infimum of 𝑈(𝑃, 𝑓 ) for all 𝑃. We obtain ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . □ Proposition 5.2.2. Let 𝑎 &lt; 𝑏 &lt; 𝑐. A function 𝑓 : [𝑎, 𝑐] → ℝ is Riemann integrable if and only if 𝑓 is Riemann integrable on [𝑎, 𝑏] and [𝑏, 𝑐]. If 𝑓 is Riemann integrable, then ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . Proof. Suppose 𝑓 ∈ R ( [𝑎, 𝑐] ) . Then it is bounded and ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 . The lemma gives ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 ≤ ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 = ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 . Thus the inequality is an equality: ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . As we also know ∫ 𝑏 𝑎 𝑓 ≤ ∫ 𝑏 𝑎 𝑓 and ∫ 𝑐 𝑏 𝑓 ≤ ∫ 𝑐 𝑏 𝑓 , we conclude ∫ 𝑏 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 and ∫ 𝑐 𝑏 𝑓 = ∫ 𝑐 𝑏 𝑓 . Thus 𝑓 is Riemann integrable on [𝑎, 𝑏] and [𝑏, 𝑐] and the desired formula holds." loading="lazy"></b>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <span class="c5">Figure</span> <span class="c1 b">Basic Analysis I, p. 200</span></pre></div><pre class="foot">  <span class="c5">7 passages. 1 phrase is still open.</span>
+<span class="c6"><i>╭</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>╮</i></span>
+<span class="c6"><i>│</i></span>  <span class="c5">Ask in plain words, or type / for the commands</span>                      <span class="c6"><i>│</i></span>
+<span class="c6"><i>╰</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>╯</i></span>
+  <span class="c2">Enter</span><span class="c5"> open the page   </span><span class="c2">Type</span><span class="c5"> ask about it   </span><span class="c2"><i>←</i></span><span class="c5"> close   </span><span class="c2">^K</span><span class="c5"> I know this</span>
+  <span class="c2">^R</span><span class="c5"> my reasoning   </span><span class="c2">^P</span><span class="c5"> in reading order   </span><span class="c2">^N</span><span class="c5"> new   </span><span class="c2">^O</span><span class="c5"> searches</span>
+  <span class="c5">all sources <i>·</i> claude-sonnet-5-6 <i>·</i> </span><span class="c8"><i>●</i></span><span class="c5"> search <i>·</i> </span><span class="c8"><i>●</i></span><span class="c5"> reranker</span></pre></div>
+<div class="scr" data-s="graph" data-w="slim"><div class="list" tabindex="0" role="region" aria-label="The list, which scrolls"><pre>
+  <span class="c2 b">?</span> <span class="c3 b">Why does the derivative of the integral </span>
+    <span class="c3 b">give back the function?                 </span>
+
+  <span class="c5">7 passages, each above what it needs</span> <span class="c6"><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i></span>
+    <span class="c2 b"><i>▾</i></span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 202 <i>·</i> statement</span>
+<b class="p"><img src="images/passages/e24851dc.png" width="1476" height="390" alt="Theorem 5.3.3. Let 𝑓 : [𝑎, 𝑏] → ℝ be a Riemann integrable function. Define 𝐹(𝑥) ∫ 𝑥 𝑎 𝑓 . First, 𝐹 is continuous on [𝑎, 𝑏]. Second, if 𝑓 is continuous at 𝑐 ∈ [𝑎, 𝑏], then 𝐹 is differentiable at 𝑐 and 𝐹 ′ (𝑐) = 𝑓 (𝑐)." loading="lazy"></b>
+ <span class="g1">   </span><span class="c2 g1 b"><i>▾</i></span><span class="g1"> </span><span class="c1 g1 b">Basic Analysis I</span><span class="c5 g1">   p. 202 <i>·</i> proof</span><span class="g1">      </span>
+<b class="p g1"><img src="images/passages/9474a3e5.png" width="1476" height="936" alt="Now suppose 𝑓 is continuous at 𝑐. Let 𝜖 &gt; 0 be given. Let 𝛿 &gt; 0 be such that for 𝑥 ∈ [𝑎, 𝑏], |𝑥 - 𝑐| &lt; 𝛿 implies 𝑓 (𝑥) - 𝑓 (𝑐) &lt; 𝜖. In particular, for such 𝑥, we have 𝑓 (𝑐) - 𝜖 &lt; 𝑓 (𝑥) &lt; 𝑓 (𝑐) + 𝜖. Thus if 𝑥 &gt; 𝑐, then Of course, if 𝑓 is continuous on [𝑎, 𝑏], then it is automatically Riemann integrable, 𝐹 is differentiable on all of [𝑎, 𝑏] and 𝐹 ′ (𝑥) = 𝑓 (𝑥) for all 𝑥 ∈ [𝑎, 𝑏]. ( 𝑓 (𝑐) - 𝜖 ) (𝑥 - 𝑐) ≤ ∫ 𝑥 𝑐 𝑓 ≤ ( 𝑓 (𝑐) + 𝜖 ) (𝑥 - 𝑐). When 𝑐 &gt; 𝑥, then the inequalities are reversed. Therefore, assuming 𝑥 ≠ 𝑐, we get 𝑓 (𝑐) - 𝜖 ≤ ∫ 𝑥 𝑐 𝑓 𝑥 - 𝑐 ≤ 𝑓 (𝑐) + 𝜖. 𝐹(𝑥) - 𝐹(𝑐) 𝑥 - 𝑐 = ∫ 𝑥 𝑎 𝑓 - ∫ 𝑐 𝑎 𝑓 𝑥 - 𝑐 = ∫ 𝑥 𝑐 𝑓 𝑥 - 𝑐 , As" loading="lazy"></b> <span class="g1">                                            </span>
+      <span class="c7"><i>↳</i></span> <span class="c7"><i>“</i><i>≤</i> <i>∫</i> <i>𝑥</i> <i>𝑐</i> <i>𝑓</i> <i>≤</i><i>”</i></span>
+        <span class="c2 b"><i>▸</i></span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 185 <i>·</i> </span>
+          <span class="c5">statement</span>
+<b class="p"><img src="images/passages/cb0818b6.png" width="1476" height="507" alt="Proposition 5.1.10. Let 𝑓 : [𝑎, 𝑏] → ℝ be a Riemann integrable function. Let 𝑚, 𝑀 ∈ ℝ be such that 𝑚 ≤ 𝑓 (𝑥) ≤ 𝑀 for all 𝑥 ∈ [𝑎, 𝑏]. Then 𝑚(𝑏 - 𝑎) ≤ ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎). A weaker form of this proposition is often useful: If 𝑓 (𝑥) ≤ 𝑀 for all 𝑥 ∈ [𝑎, 𝑏], then ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎)." loading="lazy"></b>        <span class="c2 b"><i>▸</i></span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 184 <i>·</i> proof</span>
+<b class="p"><img src="images/passages/d3733f04.png" width="1368" height="585" alt="Proposition 5.1.8. Let 𝑓 : [𝑎, 𝑏] → ℝ be a bounded function. Let 𝑚, 𝑀 ∈ ℝ be such that for all 𝑥 ∈ [𝑎, 𝑏], we have 𝑚 ≤ 𝑓 (𝑥) ≤ 𝑀. Then 𝑚(𝑏 - 𝑎) ≤ ∫ 𝑏 𝑎 𝑓 ≤ ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎). (5.2) Proof. By Proposition 5.1.2 , for every partition 𝑃, 𝑚(𝑏 - 𝑎) ≤ 𝐿(𝑃, 𝑓 ) ≤ 𝑈(𝑃, 𝑓 ) ≤ 𝑀(𝑏 - 𝑎). The inequality 𝑚(𝑏-𝑎) ≤ 𝐿(𝑃, 𝑓 ) implies 𝑚(𝑏-𝑎) ≤ ∫ 𝑏 𝑎 𝑓 . The inequality 𝑈(𝑃, 𝑓 ) ≤ 𝑀(𝑏-𝑎) implies ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎)." loading="lazy"></b>      <span class="c7"><i>↳</i></span> <span class="c7"><i>“</i><i>∫</i> <i>𝑥</i> <i>𝑎</i> <i>𝑓</i> - <i>∫</i> <i>𝑐</i> <i>𝑎</i> <i>𝑓</i><i>”</i></span>
+        <span class="c2 b"><i>▸</i></span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 192 <i>·</i> </span>
+          <span class="c5">statement</span>
+<b class="p"><img src="images/passages/79694b87.png" width="1476" height="1521" alt="We wish to take the infimum on the right over all 𝑃1 and 𝑃2, and so we are taking the infimum over all partitions 𝑃 of [𝑎, 𝑐] that contain 𝑏. If 𝑄 is a partition of [𝑎, 𝑐] and 𝑃 = 𝑄 ∪ {𝑏}, then 𝑃 is a refinement of 𝑄 and so 𝑈(𝑄, 𝑓 ) ≥ 𝑈(𝑃, 𝑓 ). Therefore, taking an infimum only over the 𝑃 that contain 𝑏 is sufficient to find the infimum of 𝑈(𝑃, 𝑓 ) for all 𝑃. We obtain ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . □ Proposition 5.2.2. Let 𝑎 &lt; 𝑏 &lt; 𝑐. A function 𝑓 : [𝑎, 𝑐] → ℝ is Riemann integrable if and only if 𝑓 is Riemann integrable on [𝑎, 𝑏] and [𝑏, 𝑐]. If 𝑓 is Riemann integrable, then ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . Proof. Suppose 𝑓 ∈ R ( [𝑎, 𝑐] ) . Then it is bounded and ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 . The lemma gives ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 ≤ ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 = ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 . Thus the inequality is an equality: ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . As we also know ∫ 𝑏 𝑎 𝑓 ≤ ∫ 𝑏 𝑎 𝑓 and ∫ 𝑐 𝑏 𝑓 ≤ ∫ 𝑐 𝑏 𝑓 , we conclude ∫ 𝑏 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 and ∫ 𝑐 𝑏 𝑓 = ∫ 𝑐 𝑏 𝑓 . Thus 𝑓 is Riemann integrable on [𝑎, 𝑏] and [𝑏, 𝑐] and the desired formula holds." loading="lazy"></b>
+  <span class="c5">Figure</span> <span class="c1 b">Basic Analysis I, p. 200</span></pre></div><pre class="foot">  <span class="c5">7 passages. 1 phrase is still open.</span>
+<span class="c6"><i>╭</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>╮</i></span>
+<span class="c6"><i>│</i></span>  <span class="c5">Ask in plain words, or type / for the </span>    <span class="c6"><i>│</i></span>
+<span class="c6"><i>╰</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>╯</i></span>
+  <span class="c2">Enter</span><span class="c5"> open the page   </span><span class="c2">Type</span><span class="c5"> ask about it</span>
+  <span class="c2"><i>←</i></span><span class="c5"> close   </span><span class="c2">^K</span><span class="c5"> I know this</span>
+  <span class="c2">^R</span><span class="c5"> my reasoning   </span><span class="c2">^P</span><span class="c5"> in reading order</span>
+  <span class="c2">^N</span><span class="c5"> new   </span><span class="c2">^O</span><span class="c5"> searches</span>
+  <span class="c5">all sources <i>·</i> claude-sonnet-5-6 <i>·</i> </span><span class="c8"><i>●</i></span><span class="c5"> search</span>
+  <span class="c5"><i>·</i> </span><span class="c8"><i>●</i></span><span class="c5"> reranker</span></pre></div>
+<div class="scr" data-s="path" data-w="wide" hidden><div class="list" tabindex="0" role="region" aria-label="The list, which scrolls"><pre>
+  <span class="c2 b">?</span> <span class="c3 b">Why does the derivative of the integral give back the function?</span>
+
+  <span class="c5">7 passages, to be read in this order</span> <span class="c6"><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i></span>
+ <span class="g1">                                                                                                      </span>
+ <span class="g1"> </span><span class="c2 g1 b"> 1</span><span class="g1"> </span><span class="c1 g1 b">Basic Analysis I</span><span class="c5 g1">   p. 202 <i>·</i> statement</span><span class="g1">                                             </span><span class="g1">                </span>
+ <span class="g1">                                                                                                      </span>
+ <span class="g1">    </span><b class="o" style="--c:82;--r:10;--f:0;--v:10;--w:82"><img src="images/passages/e24851dc.png" alt="Theorem 5.3.3. Let 𝑓 : [𝑎, 𝑏] → ℝ be a Riemann integrable function. Define 𝐹(𝑥) ∫ 𝑥 𝑎 𝑓 . First, 𝐹 is continuous on [𝑎, 𝑏]. Second, if 𝑓 is continuous at 𝑐 ∈ [𝑎, 𝑏], then 𝐹 is differentiable at 𝑐 and 𝐹 ′ (𝑐) = 𝑓 (𝑐)." loading="lazy"></b><span class="g1">                                                                                  </span><span class="g1">                </span>
+ <span class="g1">    </span><span class="g1">                                                                                  </span><span class="g1">                </span>
+ <span class="g1">    </span><span class="g1">                                                                                  </span><span class="g1">                </span>
+ <span class="g1">    </span><span class="g1">                                                                                  </span><span class="g1">                </span>
+ <span class="g1">    </span><span class="g1">                                                                                  </span><span class="g1">                </span>
+ <span class="g1">    </span><span class="g1">                                                                                  </span><span class="g1">                </span>
+ <span class="g1">    </span><span class="g1">                                                                                  </span><span class="g1">                </span>
+ <span class="g1">    </span><span class="g1">                                                                                  </span><span class="g1">                </span>
+ <span class="g1">    </span><span class="g1">                                                                                  </span><span class="g1">                </span>
+ <span class="g1">    </span><span class="g1">                                                                                  </span><span class="g1">                </span>
+ <span class="g1">                                                                                                      </span>
+
+  <span class="c2 b"> 2</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 182 <i>·</i> proof</span>
+
+     <b class="o" style="--c:82;--r:30;--f:0;--v:30;--w:82"><img src="images/passages/cad35b99.png" alt="Proof. Let 𝑃 be a partition of [𝑎, 𝑏]. Note that for all 𝑖, we have 𝑚 ≤ 𝑚𝑖 ≤ 𝑀𝑖 ≤ 𝑀. We also have ∑𝑛 𝑖=1 Δ𝑥𝑖 = (𝑏 - 𝑎). Therefore, 𝑚(𝑏 - 𝑎) ≤ 𝐿(𝑃, 𝑓 ) ≤ 𝑈(𝑃, 𝑓 ) ≤ 𝑀(𝑏 - 𝑎). (5.1) 𝑚(𝑏 - 𝑎) = 𝑚 ( 𝑛∑ 𝑖=1 Δ𝑥𝑖 ) = 𝑛∑ 𝑖=1 𝑚Δ𝑥𝑖 ≤ 𝑛∑ 𝑖=1 𝑚𝑖Δ𝑥𝑖 ≤ 𝑛∑ 𝑖=1 𝑀𝑖Δ𝑥𝑖 ≤ 𝑛∑ 𝑖=1 𝑀Δ𝑥𝑖 = 𝑀 ( 𝑛∑ 𝑖=1 Δ𝑥𝑖 ) = 𝑀(𝑏 - 𝑎). Hence, we get ( 5.1 ). In particular, the sets of lower and upper sums are bounded sets. □ Definition 5.1.3. As the sets of lower and upper Darboux sums are bounded, we define ∫ 𝑏 𝑎 𝑓 (𝑥) 𝑑𝑥 sup { 𝐿(𝑃, 𝑓 ) : 𝑃 a partition of [𝑎, 𝑏] } , ∫ 𝑏 𝑎 𝑓 (𝑥) 𝑑𝑥 inf { 𝑈(𝑃, 𝑓 ) : 𝑃 a partition of [𝑎, 𝑏] } . We call ∫ the lower Darboux integral and ∫ the upper Darboux integral. To avoid worrying about the variable of integration, we often simply write ∫ 𝑏 𝑎 𝑓 ∫ 𝑏 𝑎 𝑓 (𝑥) 𝑑𝑥 and ∫ 𝑏 𝑎 𝑓 ∫ 𝑏 𝑎 𝑓 (𝑥) 𝑑𝑥." loading="lazy"></b>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+     <span class="c7"><i>→</i> explains <i>“</i>Proposition 5.1.2<i>”</i> in passage 3</span>
+
+
+  <span class="c2 b"> 3</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 184 <i>·</i> proof</span>
+
+     <b class="o" style="--c:82;--r:16;--f:0;--v:16;--w:82"><img src="images/passages/df436c47.png" alt="Proposition 5.1.8. Let 𝑓 : [𝑎, 𝑏] → ℝ be a bounded function. Let 𝑚, 𝑀 ∈ ℝ be such that for all 𝑥 ∈ [𝑎, 𝑏], we have 𝑚 ≤ 𝑓 (𝑥) ≤ 𝑀. Then 𝑚(𝑏 - 𝑎) ≤ ∫ 𝑏 𝑎 𝑓 ≤ ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎). (5.2) Proof. By Proposition 5.1.2 , for every partition 𝑃, 𝑚(𝑏 - 𝑎) ≤ 𝐿(𝑃, 𝑓 ) ≤ 𝑈(𝑃, 𝑓 ) ≤ 𝑀(𝑏 - 𝑎). The inequality 𝑚(𝑏-𝑎) ≤ 𝐿(𝑃, 𝑓 ) implies 𝑚(𝑏-𝑎) ≤ ∫ 𝑏 𝑎 𝑓 . The inequality 𝑈(𝑃, 𝑓 ) ≤ 𝑀(𝑏-𝑎) implies ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎)." loading="lazy"></b>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+     <span class="c7"><i>→</i> explains <i>“</i><i>≤</i> <i>∫</i> <i>𝑥</i> <i>𝑐</i> <i>𝑓</i> <i>≤</i><i>”</i> in passage 7</span>
+     <span class="c7"><i>→</i> explains <i>“</i>Proposition 5.1.10<i>”</i> in passage 4</span>
+
+
+  <span class="c2 b"> 4</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 185 <i>·</i> statement</span>
+
+     <b class="o" style="--c:82;--r:13;--f:0;--v:13;--w:82"><img src="images/passages/cb0818b6.png" alt="Proposition 5.1.10. Let 𝑓 : [𝑎, 𝑏] → ℝ be a Riemann integrable function. Let 𝑚, 𝑀 ∈ ℝ be such that 𝑚 ≤ 𝑓 (𝑥) ≤ 𝑀 for all 𝑥 ∈ [𝑎, 𝑏]. Then 𝑚(𝑏 - 𝑎) ≤ ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎). A weaker form of this proposition is often useful: If 𝑓 (𝑥) ≤ 𝑀 for all 𝑥 ∈ [𝑎, 𝑏], then ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎)." loading="lazy"></b>
+
+
+
+
+
+
+
+
+
+
+
+
+     <span class="c7"><i>→</i> explains <i>“</i><i>≤</i> <i>∫</i> <i>𝑥</i> <i>𝑐</i> <i>𝑓</i> <i>≤</i><i>”</i> in passage 7</span>
+
+
+  <span class="c2 b"> 5</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 191 <i>·</i> statement</span>
+
+     <b class="o" style="--c:82;--r:40;--f:0;--v:40;--w:82"><img src="images/passages/19f497e3.png" alt="Lemma 5.2.1. Suppose 𝑎 &lt; 𝑏 &lt; 𝑐 and 𝑓 : [𝑎, 𝑐] → ℝ is a bounded function. Then ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 and ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . Proof. If we have partitions 𝑃1 = {𝑥0, 𝑥1, . . . , 𝑥𝑘} of [𝑎, 𝑏] and 𝑃2 = {𝑥𝑘, 𝑥𝑘+1, . . . , 𝑥𝑛} of [𝑏, 𝑐], then the set 𝑃 𝑃1 ∪ 𝑃2 = {𝑥0, 𝑥1, . . . , 𝑥𝑛} is a partition of [𝑎, 𝑐]. We find 𝐿(𝑃, 𝑓 ) = 𝑛∑ 𝑖=1 𝑚𝑖Δ𝑥𝑖 = 𝑘∑ 𝑖=1 𝑚𝑖Δ𝑥𝑖 + 𝑛∑ 𝑖=𝑘+1 𝑚𝑖Δ𝑥𝑖 = 𝐿(𝑃1, 𝑓 ) + 𝐿(𝑃2, 𝑓 ). When we take the supremum of the right-hand side over all 𝑃1 and 𝑃2, we are taking a supremum of the left-hand side over all partitions 𝑃 of [𝑎, 𝑐] that contain 𝑏. If 𝑄 is a partition of [𝑎, 𝑐] and 𝑃 = 𝑄 ∪ {𝑏}, then 𝑃 is a refinement of 𝑄 and so 𝐿(𝑄, 𝑓 ) ≤ 𝐿(𝑃, 𝑓 ). Therefore, taking a supremum only over the 𝑃 that contain 𝑏 is sufficient to find the supremumof 𝐿(𝑃, 𝑓 ) over all partitions 𝑃, see Exercise 1.1.9 . Finally, recall Exercise 1.2.9 to compute ∫ 𝑐 𝑎 𝑓 = sup { 𝐿(𝑃, 𝑓 ) : 𝑃 a partition of [𝑎, 𝑐] } = sup { 𝐿(𝑃, 𝑓 ) : 𝑃 a partition of [𝑎, 𝑐], 𝑏 ∈ 𝑃 } = sup { 𝐿(𝑃1, 𝑓 ) + 𝐿(𝑃2, 𝑓 ) : 𝑃1 a partition of [𝑎, 𝑏], 𝑃2 a partition of [𝑏, 𝑐] } = sup { 𝐿(𝑃1, 𝑓 ) : 𝑃1 a partition of [𝑎, 𝑏] } + sup { 𝐿(𝑃2, 𝑓 ) : 𝑃2 a partition of [𝑏, 𝑐] } = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . Similarly, for 𝑃, 𝑃1, and 𝑃2 as above, we obtain 𝑈(𝑃, 𝑓 ) = 𝑛∑ 𝑖=1 𝑀𝑖Δ𝑥𝑖 = 𝑘∑ 𝑖=1 𝑀𝑖Δ𝑥𝑖 + 𝑛∑ 𝑖=𝑘+1 𝑀𝑖Δ𝑥𝑖 = 𝑈(𝑃1, 𝑓 ) + 𝑈(𝑃2, 𝑓 )." loading="lazy"></b>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+     <span class="c7"><i>→</i> explains <i>“</i>The lemma<i>”</i> in passage 6</span>
+
+      <span class="c9"><i>○</i></span> <span class="c5">it also uses </span><span class="c7"><i>“</i><i>𝑃</i> is a refinement of <i>𝑄</i><i>”</i></span><span class="c5">  not looked for yet</span>
+
+  <span class="c2 b"> 6</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 192 <i>·</i> statement</span>
+
+     <b class="o" style="--c:82;--r:39;--f:0;--v:39;--w:82"><img src="images/passages/79694b87.png" alt="We wish to take the infimum on the right over all 𝑃1 and 𝑃2, and so we are taking the infimum over all partitions 𝑃 of [𝑎, 𝑐] that contain 𝑏. If 𝑄 is a partition of [𝑎, 𝑐] and 𝑃 = 𝑄 ∪ {𝑏}, then 𝑃 is a refinement of 𝑄 and so 𝑈(𝑄, 𝑓 ) ≥ 𝑈(𝑃, 𝑓 ). Therefore, taking an infimum only over the 𝑃 that contain 𝑏 is sufficient to find the infimum of 𝑈(𝑃, 𝑓 ) for all 𝑃. We obtain ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . □ Proposition 5.2.2. Let 𝑎 &lt; 𝑏 &lt; 𝑐. A function 𝑓 : [𝑎, 𝑐] → ℝ is Riemann integrable if and only if 𝑓 is Riemann integrable on [𝑎, 𝑏] and [𝑏, 𝑐]. If 𝑓 is Riemann integrable, then ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . Proof. Suppose 𝑓 ∈ R ( [𝑎, 𝑐] ) . Then it is bounded and ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 . The lemma gives ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 ≤ ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 = ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 . Thus the inequality is an equality: ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . As we also know ∫ 𝑏 𝑎 𝑓 ≤ ∫ 𝑏 𝑎 𝑓 and ∫ 𝑐 𝑏 𝑓 ≤ ∫ 𝑐 𝑏 𝑓 , we conclude ∫ 𝑏 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 and ∫ 𝑐 𝑏 𝑓 = ∫ 𝑐 𝑏 𝑓 . Thus 𝑓 is Riemann integrable on [𝑎, 𝑏] and [𝑏, 𝑐] and the desired formula holds." loading="lazy"></b>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+     <span class="c7"><i>→</i> explains <i>“</i><i>∫</i> <i>𝑥</i> <i>𝑎</i> <i>𝑓</i> - <i>∫</i> <i>𝑐</i> <i>𝑎</i> <i>𝑓</i><i>”</i> in passage 7</span>
+
+
+  <span class="c2 b"> 7</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 202 <i>·</i> proof</span>
+
+     <b class="o" style="--c:82;--r:24;--f:0;--v:24;--w:82"><img src="images/passages/9474a3e5.png" alt="Now suppose 𝑓 is continuous at 𝑐. Let 𝜖 &gt; 0 be given. Let 𝛿 &gt; 0 be such that for 𝑥 ∈ [𝑎, 𝑏], |𝑥 - 𝑐| &lt; 𝛿 implies 𝑓 (𝑥) - 𝑓 (𝑐) &lt; 𝜖. In particular, for such 𝑥, we have 𝑓 (𝑐) - 𝜖 &lt; 𝑓 (𝑥) &lt; 𝑓 (𝑐) + 𝜖. Thus if 𝑥 &gt; 𝑐, then Of course, if 𝑓 is continuous on [𝑎, 𝑏], then it is automatically Riemann integrable, 𝐹 is differentiable on all of [𝑎, 𝑏] and 𝐹 ′ (𝑥) = 𝑓 (𝑥) for all 𝑥 ∈ [𝑎, 𝑏]. ( 𝑓 (𝑐) - 𝜖 ) (𝑥 - 𝑐) ≤ ∫ 𝑥 𝑐 𝑓 ≤ ( 𝑓 (𝑐) + 𝜖 ) (𝑥 - 𝑐). When 𝑐 &gt; 𝑥, then the inequalities are reversed. Therefore, assuming 𝑥 ≠ 𝑐, we get 𝑓 (𝑐) - 𝜖 ≤ ∫ 𝑥 𝑐 𝑓 𝑥 - 𝑐 ≤ 𝑓 (𝑐) + 𝜖. 𝐹(𝑥) - 𝐹(𝑐) 𝑥 - 𝑐 = ∫ 𝑥 𝑎 𝑓 - ∫ 𝑐 𝑎 𝑓 𝑥 - 𝑐 = ∫ 𝑥 𝑐 𝑓 𝑥 - 𝑐 , As" loading="lazy"></b>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <span class="c5">Figure</span> <span class="c1 b">Basic Analysis I, p. 200</span></pre></div><pre class="foot">  <span class="c5">7 passages. 1 phrase is still open.</span>
+<span class="c6"><i>╭</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>╮</i></span>
+<span class="c6"><i>│</i></span>  <span class="c5">Ask in plain words, or type / for the commands</span>                                                      <span class="c6"><i>│</i></span>
+<span class="c6"><i>╰</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>╯</i></span>
+  <span class="c2">Enter</span><span class="c5"> open the page   </span><span class="c2">Type</span><span class="c5"> ask about it   </span><span class="c2">^K</span><span class="c5"> I know this   </span><span class="c2">^R</span><span class="c5"> my reasoning   </span><span class="c2">^P</span><span class="c5"> as graph   </span><span class="c2">^N</span><span class="c5"> new</span>
+  <span class="c2">^O</span><span class="c5"> searches</span>
+  <span class="c5">all sources <i>·</i> claude-sonnet-5-6 <i>·</i> </span><span class="c8"><i>●</i></span><span class="c5"> search <i>·</i> </span><span class="c8"><i>●</i></span><span class="c5"> reranker</span></pre></div>
+<div class="scr" data-s="path" data-w="mid" hidden><div class="list" tabindex="0" role="region" aria-label="The list, which scrolls"><pre>
+  <span class="c2 b">?</span> <span class="c3 b">Why does the derivative of the integral give back the function?</span>
+
+  <span class="c5">7 passages, to be read in this order</span> <span class="c6"><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i></span>
+ <span class="g1">                                                                      </span>
+ <span class="g1"> </span><span class="c2 g1 b"> 1</span><span class="g1"> </span><span class="c1 g1 b">Basic Analysis I</span><span class="c5 g1">   p. 202 <i>·</i> statement</span><span class="g1">             </span><span class="g1">                </span>
+ <span class="g1">                                                                      </span>
+ <span class="g1">    </span><b class="o" style="--c:50;--r:6;--f:0;--v:6;--w:50"><img src="images/passages/786a266c.png" alt="Theorem 5.3.3. Let 𝑓 : [𝑎, 𝑏] → ℝ be a Riemann integrable function. Define 𝐹(𝑥) ∫ 𝑥 𝑎 𝑓 . First, 𝐹 is continuous on [𝑎, 𝑏]. Second, if 𝑓 is continuous at 𝑐 ∈ [𝑎, 𝑏], then 𝐹 is differentiable at 𝑐 and 𝐹 ′ (𝑐) = 𝑓 (𝑐)." loading="lazy"></b><span class="g1">                                                  </span><span class="g1">                </span>
+ <span class="g1">    </span><span class="g1">                                                  </span><span class="g1">                </span>
+ <span class="g1">    </span><span class="g1">                                                  </span><span class="g1">                </span>
+ <span class="g1">    </span><span class="g1">                                                  </span><span class="g1">                </span>
+ <span class="g1">    </span><span class="g1">                                                  </span><span class="g1">                </span>
+ <span class="g1">    </span><span class="g1">                                                  </span><span class="g1">                </span>
+ <span class="g1">                                                                      </span>
+
+  <span class="c2 b"> 2</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 182 <i>·</i> proof</span>
+
+     <b class="o" style="--c:50;--r:19;--f:0;--v:19;--w:50"><img src="images/passages/fe76e39e.png" alt="Proof. Let 𝑃 be a partition of [𝑎, 𝑏]. Note that for all 𝑖, we have 𝑚 ≤ 𝑚𝑖 ≤ 𝑀𝑖 ≤ 𝑀. We also have ∑𝑛 𝑖=1 Δ𝑥𝑖 = (𝑏 - 𝑎). Therefore, 𝑚(𝑏 - 𝑎) ≤ 𝐿(𝑃, 𝑓 ) ≤ 𝑈(𝑃, 𝑓 ) ≤ 𝑀(𝑏 - 𝑎). (5.1) 𝑚(𝑏 - 𝑎) = 𝑚 ( 𝑛∑ 𝑖=1 Δ𝑥𝑖 ) = 𝑛∑ 𝑖=1 𝑚Δ𝑥𝑖 ≤ 𝑛∑ 𝑖=1 𝑚𝑖Δ𝑥𝑖 ≤ 𝑛∑ 𝑖=1 𝑀𝑖Δ𝑥𝑖 ≤ 𝑛∑ 𝑖=1 𝑀Δ𝑥𝑖 = 𝑀 ( 𝑛∑ 𝑖=1 Δ𝑥𝑖 ) = 𝑀(𝑏 - 𝑎). Hence, we get ( 5.1 ). In particular, the sets of lower and upper sums are bounded sets. □ Definition 5.1.3. As the sets of lower and upper Darboux sums are bounded, we define ∫ 𝑏 𝑎 𝑓 (𝑥) 𝑑𝑥 sup { 𝐿(𝑃, 𝑓 ) : 𝑃 a partition of [𝑎, 𝑏] } , ∫ 𝑏 𝑎 𝑓 (𝑥) 𝑑𝑥 inf { 𝑈(𝑃, 𝑓 ) : 𝑃 a partition of [𝑎, 𝑏] } . We call ∫ the lower Darboux integral and ∫ the upper Darboux integral. To avoid worrying about the variable of integration, we often simply write ∫ 𝑏 𝑎 𝑓 ∫ 𝑏 𝑎 𝑓 (𝑥) 𝑑𝑥 and ∫ 𝑏 𝑎 𝑓 ∫ 𝑏 𝑎 𝑓 (𝑥) 𝑑𝑥." loading="lazy"></b>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+     <span class="c7"><i>→</i> explains <i>“</i>Proposition 5.1.2<i>”</i> in passage 3</span>
+
+
+  <span class="c2 b"> 3</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 184 <i>·</i> proof</span>
+
+     <b class="o" style="--c:50;--r:10;--f:0;--v:10;--w:50"><img src="images/passages/60859fbb.png" alt="Proposition 5.1.8. Let 𝑓 : [𝑎, 𝑏] → ℝ be a bounded function. Let 𝑚, 𝑀 ∈ ℝ be such that for all 𝑥 ∈ [𝑎, 𝑏], we have 𝑚 ≤ 𝑓 (𝑥) ≤ 𝑀. Then 𝑚(𝑏 - 𝑎) ≤ ∫ 𝑏 𝑎 𝑓 ≤ ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎). (5.2) Proof. By Proposition 5.1.2 , for every partition 𝑃, 𝑚(𝑏 - 𝑎) ≤ 𝐿(𝑃, 𝑓 ) ≤ 𝑈(𝑃, 𝑓 ) ≤ 𝑀(𝑏 - 𝑎). The inequality 𝑚(𝑏-𝑎) ≤ 𝐿(𝑃, 𝑓 ) implies 𝑚(𝑏-𝑎) ≤ ∫ 𝑏 𝑎 𝑓 . The inequality 𝑈(𝑃, 𝑓 ) ≤ 𝑀(𝑏-𝑎) implies ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎)." loading="lazy"></b>
+
+
+
+
+
+
+
+
+
+     <span class="c7"><i>→</i> explains <i>“</i><i>≤</i> <i>∫</i> <i>𝑥</i> <i>𝑐</i> <i>𝑓</i> <i>≤</i><i>”</i> in passage 7</span>
+     <span class="c7"><i>→</i> explains <i>“</i>Proposition 5.1.10<i>”</i> in passage 4</span>
+
+
+  <span class="c2 b"> 4</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 185 <i>·</i> statement</span>
+
+     <b class="o" style="--c:50;--r:8;--f:0;--v:8;--w:50"><img src="images/passages/0a185708.png" alt="Proposition 5.1.10. Let 𝑓 : [𝑎, 𝑏] → ℝ be a Riemann integrable function. Let 𝑚, 𝑀 ∈ ℝ be such that 𝑚 ≤ 𝑓 (𝑥) ≤ 𝑀 for all 𝑥 ∈ [𝑎, 𝑏]. Then 𝑚(𝑏 - 𝑎) ≤ ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎). A weaker form of this proposition is often useful: If 𝑓 (𝑥) ≤ 𝑀 for all 𝑥 ∈ [𝑎, 𝑏], then ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎)." loading="lazy"></b>
+
+
+
+
+
+
+
+     <span class="c7"><i>→</i> explains <i>“</i><i>≤</i> <i>∫</i> <i>𝑥</i> <i>𝑐</i> <i>𝑓</i> <i>≤</i><i>”</i> in passage 7</span>
+
+
+  <span class="c2 b"> 5</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 191 <i>·</i> statement</span>
+
+     <b class="o" style="--c:50;--r:25;--f:0;--v:25;--w:50"><img src="images/passages/297b7ece.png" alt="Lemma 5.2.1. Suppose 𝑎 &lt; 𝑏 &lt; 𝑐 and 𝑓 : [𝑎, 𝑐] → ℝ is a bounded function. Then ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 and ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . Proof. If we have partitions 𝑃1 = {𝑥0, 𝑥1, . . . , 𝑥𝑘} of [𝑎, 𝑏] and 𝑃2 = {𝑥𝑘, 𝑥𝑘+1, . . . , 𝑥𝑛} of [𝑏, 𝑐], then the set 𝑃 𝑃1 ∪ 𝑃2 = {𝑥0, 𝑥1, . . . , 𝑥𝑛} is a partition of [𝑎, 𝑐]. We find 𝐿(𝑃, 𝑓 ) = 𝑛∑ 𝑖=1 𝑚𝑖Δ𝑥𝑖 = 𝑘∑ 𝑖=1 𝑚𝑖Δ𝑥𝑖 + 𝑛∑ 𝑖=𝑘+1 𝑚𝑖Δ𝑥𝑖 = 𝐿(𝑃1, 𝑓 ) + 𝐿(𝑃2, 𝑓 ). When we take the supremum of the right-hand side over all 𝑃1 and 𝑃2, we are taking a supremum of the left-hand side over all partitions 𝑃 of [𝑎, 𝑐] that contain 𝑏. If 𝑄 is a partition of [𝑎, 𝑐] and 𝑃 = 𝑄 ∪ {𝑏}, then 𝑃 is a refinement of 𝑄 and so 𝐿(𝑄, 𝑓 ) ≤ 𝐿(𝑃, 𝑓 ). Therefore, taking a supremum only over the 𝑃 that contain 𝑏 is sufficient to find the supremumof 𝐿(𝑃, 𝑓 ) over all partitions 𝑃, see Exercise 1.1.9 . Finally, recall Exercise 1.2.9 to compute ∫ 𝑐 𝑎 𝑓 = sup { 𝐿(𝑃, 𝑓 ) : 𝑃 a partition of [𝑎, 𝑐] } = sup { 𝐿(𝑃, 𝑓 ) : 𝑃 a partition of [𝑎, 𝑐], 𝑏 ∈ 𝑃 } = sup { 𝐿(𝑃1, 𝑓 ) + 𝐿(𝑃2, 𝑓 ) : 𝑃1 a partition of [𝑎, 𝑏], 𝑃2 a partition of [𝑏, 𝑐] } = sup { 𝐿(𝑃1, 𝑓 ) : 𝑃1 a partition of [𝑎, 𝑏] } + sup { 𝐿(𝑃2, 𝑓 ) : 𝑃2 a partition of [𝑏, 𝑐] } = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . Similarly, for 𝑃, 𝑃1, and 𝑃2 as above, we obtain 𝑈(𝑃, 𝑓 ) = 𝑛∑ 𝑖=1 𝑀𝑖Δ𝑥𝑖 = 𝑘∑ 𝑖=1 𝑀𝑖Δ𝑥𝑖 + 𝑛∑ 𝑖=𝑘+1 𝑀𝑖Δ𝑥𝑖 = 𝑈(𝑃1, 𝑓 ) + 𝑈(𝑃2, 𝑓 )." loading="lazy"></b>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+     <span class="c7"><i>→</i> explains <i>“</i>The lemma<i>”</i> in passage 6</span>
+
+      <span class="c9"><i>○</i></span> <span class="c5">it also uses </span><span class="c7"><i>“</i><i>𝑃</i> is a refinement of <i>𝑄</i><i>”</i></span><span class="c5">  not looked for yet</span>
+
+  <span class="c2 b"> 6</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 192 <i>·</i> statement</span>
+
+     <b class="o" style="--c:50;--r:24;--f:0;--v:24;--w:50"><img src="images/passages/68ad741b.png" alt="We wish to take the infimum on the right over all 𝑃1 and 𝑃2, and so we are taking the infimum over all partitions 𝑃 of [𝑎, 𝑐] that contain 𝑏. If 𝑄 is a partition of [𝑎, 𝑐] and 𝑃 = 𝑄 ∪ {𝑏}, then 𝑃 is a refinement of 𝑄 and so 𝑈(𝑄, 𝑓 ) ≥ 𝑈(𝑃, 𝑓 ). Therefore, taking an infimum only over the 𝑃 that contain 𝑏 is sufficient to find the infimum of 𝑈(𝑃, 𝑓 ) for all 𝑃. We obtain ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . □ Proposition 5.2.2. Let 𝑎 &lt; 𝑏 &lt; 𝑐. A function 𝑓 : [𝑎, 𝑐] → ℝ is Riemann integrable if and only if 𝑓 is Riemann integrable on [𝑎, 𝑏] and [𝑏, 𝑐]. If 𝑓 is Riemann integrable, then ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . Proof. Suppose 𝑓 ∈ R ( [𝑎, 𝑐] ) . Then it is bounded and ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 . The lemma gives ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 ≤ ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 = ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 . Thus the inequality is an equality: ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . As we also know ∫ 𝑏 𝑎 𝑓 ≤ ∫ 𝑏 𝑎 𝑓 and ∫ 𝑐 𝑏 𝑓 ≤ ∫ 𝑐 𝑏 𝑓 , we conclude ∫ 𝑏 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 and ∫ 𝑐 𝑏 𝑓 = ∫ 𝑐 𝑏 𝑓 . Thus 𝑓 is Riemann integrable on [𝑎, 𝑏] and [𝑏, 𝑐] and the desired formula holds." loading="lazy"></b>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+     <span class="c7"><i>→</i> explains <i>“</i><i>∫</i> <i>𝑥</i> <i>𝑎</i> <i>𝑓</i> - <i>∫</i> <i>𝑐</i> <i>𝑎</i> <i>𝑓</i><i>”</i> in passage 7</span>
+
+
+  <span class="c2 b"> 7</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 202 <i>·</i> proof</span>
+
+     <b class="o" style="--c:50;--r:15;--f:0;--v:15;--w:50"><img src="images/passages/ade3f214.png" alt="Now suppose 𝑓 is continuous at 𝑐. Let 𝜖 &gt; 0 be given. Let 𝛿 &gt; 0 be such that for 𝑥 ∈ [𝑎, 𝑏], |𝑥 - 𝑐| &lt; 𝛿 implies 𝑓 (𝑥) - 𝑓 (𝑐) &lt; 𝜖. In particular, for such 𝑥, we have 𝑓 (𝑐) - 𝜖 &lt; 𝑓 (𝑥) &lt; 𝑓 (𝑐) + 𝜖. Thus if 𝑥 &gt; 𝑐, then Of course, if 𝑓 is continuous on [𝑎, 𝑏], then it is automatically Riemann integrable, 𝐹 is differentiable on all of [𝑎, 𝑏] and 𝐹 ′ (𝑥) = 𝑓 (𝑥) for all 𝑥 ∈ [𝑎, 𝑏]. ( 𝑓 (𝑐) - 𝜖 ) (𝑥 - 𝑐) ≤ ∫ 𝑥 𝑐 𝑓 ≤ ( 𝑓 (𝑐) + 𝜖 ) (𝑥 - 𝑐). When 𝑐 &gt; 𝑥, then the inequalities are reversed. Therefore, assuming 𝑥 ≠ 𝑐, we get 𝑓 (𝑐) - 𝜖 ≤ ∫ 𝑥 𝑐 𝑓 𝑥 - 𝑐 ≤ 𝑓 (𝑐) + 𝜖. 𝐹(𝑥) - 𝐹(𝑐) 𝑥 - 𝑐 = ∫ 𝑥 𝑎 𝑓 - ∫ 𝑐 𝑎 𝑓 𝑥 - 𝑐 = ∫ 𝑥 𝑐 𝑓 𝑥 - 𝑐 , As" loading="lazy"></b>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <span class="c5">Figure</span> <span class="c1 b">Basic Analysis I, p. 200</span></pre></div><pre class="foot">  <span class="c5">7 passages. 1 phrase is still open.</span>
+<span class="c6"><i>╭</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>╮</i></span>
+<span class="c6"><i>│</i></span>  <span class="c5">Ask in plain words, or type / for the commands</span>                      <span class="c6"><i>│</i></span>
+<span class="c6"><i>╰</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>╯</i></span>
+  <span class="c2">Enter</span><span class="c5"> open the page   </span><span class="c2">Type</span><span class="c5"> ask about it   </span><span class="c2">^K</span><span class="c5"> I know this</span>
+  <span class="c2">^R</span><span class="c5"> my reasoning   </span><span class="c2">^P</span><span class="c5"> as graph   </span><span class="c2">^N</span><span class="c5"> new   </span><span class="c2">^O</span><span class="c5"> searches</span>
+  <span class="c5">all sources <i>·</i> claude-sonnet-5-6 <i>·</i> </span><span class="c8"><i>●</i></span><span class="c5"> search <i>·</i> </span><span class="c8"><i>●</i></span><span class="c5"> reranker</span></pre></div>
+<div class="scr" data-s="path" data-w="slim" hidden><div class="list" tabindex="0" role="region" aria-label="The list, which scrolls"><pre>
+  <span class="c2 b">?</span> <span class="c3 b">Why does the derivative of the integral </span>
+    <span class="c3 b">give back the function?                 </span>
+
+  <span class="c5">7 passages, to be read in this order</span> <span class="c6"><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i></span>
+ <span class="g1">                                            </span>
+ <span class="g1"> </span><span class="c2 g1 b"> 1</span><span class="g1"> </span><span class="c1 g1 b">Basic Analysis I</span><span class="c5 g1">   p. 202 <i>·</i> statement</span><span class="g1">   </span>
+ <span class="g1">                                            </span>
+<b class="p g1"><img src="images/passages/e24851dc.png" width="1476" height="390" alt="Theorem 5.3.3. Let 𝑓 : [𝑎, 𝑏] → ℝ be a Riemann integrable function. Define 𝐹(𝑥) ∫ 𝑥 𝑎 𝑓 . First, 𝐹 is continuous on [𝑎, 𝑏]. Second, if 𝑓 is continuous at 𝑐 ∈ [𝑎, 𝑏], then 𝐹 is differentiable at 𝑐 and 𝐹 ′ (𝑐) = 𝑓 (𝑐)." loading="lazy"></b> <span class="g1">                                            </span>
+
+  <span class="c2 b"> 2</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 182 <i>·</i> proof</span>
+
+<b class="p"><img src="images/passages/cad35b99.png" width="1476" height="1170" alt="Proof. Let 𝑃 be a partition of [𝑎, 𝑏]. Note that for all 𝑖, we have 𝑚 ≤ 𝑚𝑖 ≤ 𝑀𝑖 ≤ 𝑀. We also have ∑𝑛 𝑖=1 Δ𝑥𝑖 = (𝑏 - 𝑎). Therefore, 𝑚(𝑏 - 𝑎) ≤ 𝐿(𝑃, 𝑓 ) ≤ 𝑈(𝑃, 𝑓 ) ≤ 𝑀(𝑏 - 𝑎). (5.1) 𝑚(𝑏 - 𝑎) = 𝑚 ( 𝑛∑ 𝑖=1 Δ𝑥𝑖 ) = 𝑛∑ 𝑖=1 𝑚Δ𝑥𝑖 ≤ 𝑛∑ 𝑖=1 𝑚𝑖Δ𝑥𝑖 ≤ 𝑛∑ 𝑖=1 𝑀𝑖Δ𝑥𝑖 ≤ 𝑛∑ 𝑖=1 𝑀Δ𝑥𝑖 = 𝑀 ( 𝑛∑ 𝑖=1 Δ𝑥𝑖 ) = 𝑀(𝑏 - 𝑎). Hence, we get ( 5.1 ). In particular, the sets of lower and upper sums are bounded sets. □ Definition 5.1.3. As the sets of lower and upper Darboux sums are bounded, we define ∫ 𝑏 𝑎 𝑓 (𝑥) 𝑑𝑥 sup { 𝐿(𝑃, 𝑓 ) : 𝑃 a partition of [𝑎, 𝑏] } , ∫ 𝑏 𝑎 𝑓 (𝑥) 𝑑𝑥 inf { 𝑈(𝑃, 𝑓 ) : 𝑃 a partition of [𝑎, 𝑏] } . We call ∫ the lower Darboux integral and ∫ the upper Darboux integral. To avoid worrying about the variable of integration, we often simply write ∫ 𝑏 𝑎 𝑓 ∫ 𝑏 𝑎 𝑓 (𝑥) 𝑑𝑥 and ∫ 𝑏 𝑎 𝑓 ∫ 𝑏 𝑎 𝑓 (𝑥) 𝑑𝑥." loading="lazy"></b>     <span class="c7"><i>→</i> explains <i>“</i>Proposition 5.1.2<i>”</i> in </span>
+     <span class="c7">passage 3</span>
+
+
+  <span class="c2 b"> 3</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 184 <i>·</i> proof</span>
+
+<b class="p"><img src="images/passages/df436c47.png" width="1476" height="624" alt="Proposition 5.1.8. Let 𝑓 : [𝑎, 𝑏] → ℝ be a bounded function. Let 𝑚, 𝑀 ∈ ℝ be such that for all 𝑥 ∈ [𝑎, 𝑏], we have 𝑚 ≤ 𝑓 (𝑥) ≤ 𝑀. Then 𝑚(𝑏 - 𝑎) ≤ ∫ 𝑏 𝑎 𝑓 ≤ ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎). (5.2) Proof. By Proposition 5.1.2 , for every partition 𝑃, 𝑚(𝑏 - 𝑎) ≤ 𝐿(𝑃, 𝑓 ) ≤ 𝑈(𝑃, 𝑓 ) ≤ 𝑀(𝑏 - 𝑎). The inequality 𝑚(𝑏-𝑎) ≤ 𝐿(𝑃, 𝑓 ) implies 𝑚(𝑏-𝑎) ≤ ∫ 𝑏 𝑎 𝑓 . The inequality 𝑈(𝑃, 𝑓 ) ≤ 𝑀(𝑏-𝑎) implies ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎)." loading="lazy"></b>     <span class="c7"><i>→</i> explains <i>“</i><i>≤</i> <i>∫</i> <i>𝑥</i> <i>𝑐</i> <i>𝑓</i> <i>≤</i><i>”</i> in passage 7</span>
+     <span class="c7"><i>→</i> explains <i>“</i>Proposition 5.1.10<i>”</i> in </span>
+     <span class="c7">passage 4</span>
+
+
+  <span class="c2 b"> 4</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 185 <i>·</i> statement</span>
+
+<b class="p"><img src="images/passages/cb0818b6.png" width="1476" height="507" alt="Proposition 5.1.10. Let 𝑓 : [𝑎, 𝑏] → ℝ be a Riemann integrable function. Let 𝑚, 𝑀 ∈ ℝ be such that 𝑚 ≤ 𝑓 (𝑥) ≤ 𝑀 for all 𝑥 ∈ [𝑎, 𝑏]. Then 𝑚(𝑏 - 𝑎) ≤ ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎). A weaker form of this proposition is often useful: If 𝑓 (𝑥) ≤ 𝑀 for all 𝑥 ∈ [𝑎, 𝑏], then ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎)." loading="lazy"></b>     <span class="c7"><i>→</i> explains <i>“</i><i>≤</i> <i>∫</i> <i>𝑥</i> <i>𝑐</i> <i>𝑓</i> <i>≤</i><i>”</i> in passage 7</span>
+
+
+  <span class="c2 b"> 5</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 191 <i>·</i> statement</span>
+
+<b class="p"><img src="images/passages/19f497e3.png" width="1476" height="1560" alt="Lemma 5.2.1. Suppose 𝑎 &lt; 𝑏 &lt; 𝑐 and 𝑓 : [𝑎, 𝑐] → ℝ is a bounded function. Then ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 and ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . Proof. If we have partitions 𝑃1 = {𝑥0, 𝑥1, . . . , 𝑥𝑘} of [𝑎, 𝑏] and 𝑃2 = {𝑥𝑘, 𝑥𝑘+1, . . . , 𝑥𝑛} of [𝑏, 𝑐], then the set 𝑃 𝑃1 ∪ 𝑃2 = {𝑥0, 𝑥1, . . . , 𝑥𝑛} is a partition of [𝑎, 𝑐]. We find 𝐿(𝑃, 𝑓 ) = 𝑛∑ 𝑖=1 𝑚𝑖Δ𝑥𝑖 = 𝑘∑ 𝑖=1 𝑚𝑖Δ𝑥𝑖 + 𝑛∑ 𝑖=𝑘+1 𝑚𝑖Δ𝑥𝑖 = 𝐿(𝑃1, 𝑓 ) + 𝐿(𝑃2, 𝑓 ). When we take the supremum of the right-hand side over all 𝑃1 and 𝑃2, we are taking a supremum of the left-hand side over all partitions 𝑃 of [𝑎, 𝑐] that contain 𝑏. If 𝑄 is a partition of [𝑎, 𝑐] and 𝑃 = 𝑄 ∪ {𝑏}, then 𝑃 is a refinement of 𝑄 and so 𝐿(𝑄, 𝑓 ) ≤ 𝐿(𝑃, 𝑓 ). Therefore, taking a supremum only over the 𝑃 that contain 𝑏 is sufficient to find the supremumof 𝐿(𝑃, 𝑓 ) over all partitions 𝑃, see Exercise 1.1.9 . Finally, recall Exercise 1.2.9 to compute ∫ 𝑐 𝑎 𝑓 = sup { 𝐿(𝑃, 𝑓 ) : 𝑃 a partition of [𝑎, 𝑐] } = sup { 𝐿(𝑃, 𝑓 ) : 𝑃 a partition of [𝑎, 𝑐], 𝑏 ∈ 𝑃 } = sup { 𝐿(𝑃1, 𝑓 ) + 𝐿(𝑃2, 𝑓 ) : 𝑃1 a partition of [𝑎, 𝑏], 𝑃2 a partition of [𝑏, 𝑐] } = sup { 𝐿(𝑃1, 𝑓 ) : 𝑃1 a partition of [𝑎, 𝑏] } + sup { 𝐿(𝑃2, 𝑓 ) : 𝑃2 a partition of [𝑏, 𝑐] } = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . Similarly, for 𝑃, 𝑃1, and 𝑃2 as above, we obtain 𝑈(𝑃, 𝑓 ) = 𝑛∑ 𝑖=1 𝑀𝑖Δ𝑥𝑖 = 𝑘∑ 𝑖=1 𝑀𝑖Δ𝑥𝑖 + 𝑛∑ 𝑖=𝑘+1 𝑀𝑖Δ𝑥𝑖 = 𝑈(𝑃1, 𝑓 ) + 𝑈(𝑃2, 𝑓 )." loading="lazy"></b>     <span class="c7"><i>→</i> explains <i>“</i>The lemma<i>”</i> in passage 6</span>
+
+      <span class="c9"><i>○</i></span> <span class="c5">it also uses </span><span class="c7"><i>“</i><i>𝑃</i> is a refinement of </span>
+        <span class="c7"><i>𝑄</i><i>”</i></span><span class="c5">  not looked for yet              </span>
+
+  <span class="c2 b"> 6</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 192 <i>·</i> statement</span>
+
+<b class="p"><img src="images/passages/79694b87.png" width="1476" height="1521" alt="We wish to take the infimum on the right over all 𝑃1 and 𝑃2, and so we are taking the infimum over all partitions 𝑃 of [𝑎, 𝑐] that contain 𝑏. If 𝑄 is a partition of [𝑎, 𝑐] and 𝑃 = 𝑄 ∪ {𝑏}, then 𝑃 is a refinement of 𝑄 and so 𝑈(𝑄, 𝑓 ) ≥ 𝑈(𝑃, 𝑓 ). Therefore, taking an infimum only over the 𝑃 that contain 𝑏 is sufficient to find the infimum of 𝑈(𝑃, 𝑓 ) for all 𝑃. We obtain ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . □ Proposition 5.2.2. Let 𝑎 &lt; 𝑏 &lt; 𝑐. A function 𝑓 : [𝑎, 𝑐] → ℝ is Riemann integrable if and only if 𝑓 is Riemann integrable on [𝑎, 𝑏] and [𝑏, 𝑐]. If 𝑓 is Riemann integrable, then ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . Proof. Suppose 𝑓 ∈ R ( [𝑎, 𝑐] ) . Then it is bounded and ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 . The lemma gives ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 ≤ ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 = ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 . Thus the inequality is an equality: ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . As we also know ∫ 𝑏 𝑎 𝑓 ≤ ∫ 𝑏 𝑎 𝑓 and ∫ 𝑐 𝑏 𝑓 ≤ ∫ 𝑐 𝑏 𝑓 , we conclude ∫ 𝑏 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 and ∫ 𝑐 𝑏 𝑓 = ∫ 𝑐 𝑏 𝑓 . Thus 𝑓 is Riemann integrable on [𝑎, 𝑏] and [𝑏, 𝑐] and the desired formula holds." loading="lazy"></b>     <span class="c7"><i>→</i> explains <i>“</i><i>∫</i> <i>𝑥</i> <i>𝑎</i> <i>𝑓</i> - <i>∫</i> <i>𝑐</i> <i>𝑎</i> <i>𝑓</i><i>”</i> in </span>
+     <span class="c7">passage 7</span>
+
+
+  <span class="c2 b"> 7</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 202 <i>·</i> proof</span>
+
+<b class="p"><img src="images/passages/9474a3e5.png" width="1476" height="936" alt="Now suppose 𝑓 is continuous at 𝑐. Let 𝜖 &gt; 0 be given. Let 𝛿 &gt; 0 be such that for 𝑥 ∈ [𝑎, 𝑏], |𝑥 - 𝑐| &lt; 𝛿 implies 𝑓 (𝑥) - 𝑓 (𝑐) &lt; 𝜖. In particular, for such 𝑥, we have 𝑓 (𝑐) - 𝜖 &lt; 𝑓 (𝑥) &lt; 𝑓 (𝑐) + 𝜖. Thus if 𝑥 &gt; 𝑐, then Of course, if 𝑓 is continuous on [𝑎, 𝑏], then it is automatically Riemann integrable, 𝐹 is differentiable on all of [𝑎, 𝑏] and 𝐹 ′ (𝑥) = 𝑓 (𝑥) for all 𝑥 ∈ [𝑎, 𝑏]. ( 𝑓 (𝑐) - 𝜖 ) (𝑥 - 𝑐) ≤ ∫ 𝑥 𝑐 𝑓 ≤ ( 𝑓 (𝑐) + 𝜖 ) (𝑥 - 𝑐). When 𝑐 &gt; 𝑥, then the inequalities are reversed. Therefore, assuming 𝑥 ≠ 𝑐, we get 𝑓 (𝑐) - 𝜖 ≤ ∫ 𝑥 𝑐 𝑓 𝑥 - 𝑐 ≤ 𝑓 (𝑐) + 𝜖. 𝐹(𝑥) - 𝐹(𝑐) 𝑥 - 𝑐 = ∫ 𝑥 𝑎 𝑓 - ∫ 𝑐 𝑎 𝑓 𝑥 - 𝑐 = ∫ 𝑥 𝑐 𝑓 𝑥 - 𝑐 , As" loading="lazy"></b>
+
+  <span class="c5">Figure</span> <span class="c1 b">Basic Analysis I, p. 200</span></pre></div><pre class="foot">  <span class="c5">7 passages. 1 phrase is still open.</span>
+<span class="c6"><i>╭</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>╮</i></span>
+<span class="c6"><i>│</i></span>  <span class="c5">Ask in plain words, or type / for the </span>    <span class="c6"><i>│</i></span>
+<span class="c6"><i>╰</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>╯</i></span>
+  <span class="c2">Enter</span><span class="c5"> open the page   </span><span class="c2">Type</span><span class="c5"> ask about it</span>
+  <span class="c2">^K</span><span class="c5"> I know this   </span><span class="c2">^R</span><span class="c5"> my reasoning</span>
+  <span class="c2">^P</span><span class="c5"> as graph   </span><span class="c2">^N</span><span class="c5"> new   </span><span class="c2">^O</span><span class="c5"> searches</span>
+  <span class="c5">all sources <i>·</i> claude-sonnet-5-6 <i>·</i> </span><span class="c8"><i>●</i></span><span class="c5"> search</span>
+  <span class="c5"><i>·</i> </span><span class="c8"><i>●</i></span><span class="c5"> reranker</span></pre></div>
+<div class="scr" data-s="reason" data-w="wide" hidden><div class="list" tabindex="0" role="region" aria-label="The list, which scrolls"><pre>
+ <span class="g1"> </span><span class="c2 g1 b">?</span><span class="g1"> </span><span class="c3 g1 b">Why does the derivative of the integral give back the function?</span><span class="g1">                                    </span>
+
+      <span class="c10"><i>✎</i></span> <span class="c10">Your reasoning                                                                                </span>
+        <span class="c1">Near c the values of f are close to f(c), so the integral from c to x is close to f(c)(x <i>−</i> c).</span>
+        <span class="c1">This works for every integrable function f.</span>
+          <span class="c7"><i>↳</i></span> <span class="c10"><i>“</i>Near c the values of f are close to f(c)<i>”</i></span>
+              <span class="c5"><i>│</i></span> <span class="c1 b">Basic Analysis I, p. 202                                                          </span>
+                <b class="o" style="--c:82;--r:24;--f:0;--v:24;--w:82"><img src="images/passages/9474a3e5.png" alt="Now suppose 𝑓 is continuous at 𝑐. Let 𝜖 &gt; 0 be given. Let 𝛿 &gt; 0 be such that for 𝑥 ∈ [𝑎, 𝑏], |𝑥 - 𝑐| &lt; 𝛿 implies 𝑓 (𝑥) - 𝑓 (𝑐) &lt; 𝜖. In particular, for such 𝑥, we have 𝑓 (𝑐) - 𝜖 &lt; 𝑓 (𝑥) &lt; 𝑓 (𝑐) + 𝜖. Thus if 𝑥 &gt; 𝑐, then Of course, if 𝑓 is continuous on [𝑎, 𝑏], then it is automatically Riemann integrable, 𝐹 is differentiable on all of [𝑎, 𝑏] and 𝐹 ′ (𝑥) = 𝑓 (𝑥) for all 𝑥 ∈ [𝑎, 𝑏]. ( 𝑓 (𝑐) - 𝜖 ) (𝑥 - 𝑐) ≤ ∫ 𝑥 𝑐 𝑓 ≤ ( 𝑓 (𝑐) + 𝜖 ) (𝑥 - 𝑐). When 𝑐 &gt; 𝑥, then the inequalities are reversed. Therefore, assuming 𝑥 ≠ 𝑐, we get 𝑓 (𝑐) - 𝜖 ≤ ∫ 𝑥 𝑐 𝑓 𝑥 - 𝑐 ≤ 𝑓 (𝑐) + 𝜖. 𝐹(𝑥) - 𝐹(𝑐) 𝑥 - 𝑐 = ∫ 𝑥 𝑎 𝑓 - ∫ 𝑐 𝑎 𝑓 𝑥 - 𝑐 = ∫ 𝑥 𝑐 𝑓 𝑥 - 𝑐 , As" loading="lazy"></b>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+          <span class="c7"><i>↳</i></span> <span class="c10"><i>“</i>so the integral from c to x is close to f(c)(x <i>−</i> c)<i>”</i></span>
+              <span class="c5"><i>│</i></span> <span class="c1 b">Basic Analysis I, p. 202                                                          </span>
+                <b class="o" style="--c:82;--r:24;--f:0;--v:24;--w:82"><img src="images/passages/9474a3e5.png" alt="Now suppose 𝑓 is continuous at 𝑐. Let 𝜖 &gt; 0 be given. Let 𝛿 &gt; 0 be such that for 𝑥 ∈ [𝑎, 𝑏], |𝑥 - 𝑐| &lt; 𝛿 implies 𝑓 (𝑥) - 𝑓 (𝑐) &lt; 𝜖. In particular, for such 𝑥, we have 𝑓 (𝑐) - 𝜖 &lt; 𝑓 (𝑥) &lt; 𝑓 (𝑐) + 𝜖. Thus if 𝑥 &gt; 𝑐, then Of course, if 𝑓 is continuous on [𝑎, 𝑏], then it is automatically Riemann integrable, 𝐹 is differentiable on all of [𝑎, 𝑏] and 𝐹 ′ (𝑥) = 𝑓 (𝑥) for all 𝑥 ∈ [𝑎, 𝑏]. ( 𝑓 (𝑐) - 𝜖 ) (𝑥 - 𝑐) ≤ ∫ 𝑥 𝑐 𝑓 ≤ ( 𝑓 (𝑐) + 𝜖 ) (𝑥 - 𝑐). When 𝑐 &gt; 𝑥, then the inequalities are reversed. Therefore, assuming 𝑥 ≠ 𝑐, we get 𝑓 (𝑐) - 𝜖 ≤ ∫ 𝑥 𝑐 𝑓 𝑥 - 𝑐 ≤ 𝑓 (𝑐) + 𝜖. 𝐹(𝑥) - 𝐹(𝑐) 𝑥 - 𝑐 = ∫ 𝑥 𝑎 𝑓 - ∫ 𝑐 𝑎 𝑓 𝑥 - 𝑐 = ∫ 𝑥 𝑐 𝑓 𝑥 - 𝑐 , As" loading="lazy"></b>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+          <span class="c7"><i>↳</i></span> <span class="c10"><i>“</i>This works for every integrable function f.<i>”</i></span>
+              <span class="c5"><i>│</i></span> <span class="c1 b">Basic Analysis I, p. 202                                                          </span>
+                <b class="o" style="--c:82;--r:10;--f:0;--v:10;--w:82"><img src="images/passages/e24851dc.png" alt="Theorem 5.3.3. Let 𝑓 : [𝑎, 𝑏] → ℝ be a Riemann integrable function. Define 𝐹(𝑥) ∫ 𝑥 𝑎 𝑓 . First, 𝐹 is continuous on [𝑎, 𝑏]. Second, if 𝑓 is continuous at 𝑐 ∈ [𝑎, 𝑏], then 𝐹 is differentiable at 𝑐 and 𝐹 ′ (𝑐) = 𝑓 (𝑐)." loading="lazy"></b>
+
+
+
+
+
+
+
+
+
+          <span class="c5">Not used in what you wrote</span>
+              <span class="c5"><i>│</i></span> <span class="c1 b">Basic Analysis I, p. 185                                                          </span>
+                <b class="o" style="--c:82;--r:13;--f:0;--v:13;--w:82"><img src="images/passages/cb0818b6.png" alt="Proposition 5.1.10. Let 𝑓 : [𝑎, 𝑏] → ℝ be a Riemann integrable function. Let 𝑚, 𝑀 ∈ ℝ be such that 𝑚 ≤ 𝑓 (𝑥) ≤ 𝑀 for all 𝑥 ∈ [𝑎, 𝑏]. Then 𝑚(𝑏 - 𝑎) ≤ ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎). A weaker form of this proposition is often useful: If 𝑓 (𝑥) ≤ 𝑀 for all 𝑥 ∈ [𝑎, 𝑏], then ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎)." loading="lazy"></b>
+
+
+
+
+
+
+
+
+
+
+
+
+              <span class="c5"><i>│</i></span> <span class="c1 b">Basic Analysis I, p. 192                                                          </span>
+                <b class="o" style="--c:82;--r:39;--f:0;--v:39;--w:82"><img src="images/passages/79694b87.png" alt="We wish to take the infimum on the right over all 𝑃1 and 𝑃2, and so we are taking the infimum over all partitions 𝑃 of [𝑎, 𝑐] that contain 𝑏. If 𝑄 is a partition of [𝑎, 𝑐] and 𝑃 = 𝑄 ∪ {𝑏}, then 𝑃 is a refinement of 𝑄 and so 𝑈(𝑄, 𝑓 ) ≥ 𝑈(𝑃, 𝑓 ). Therefore, taking an infimum only over the 𝑃 that contain 𝑏 is sufficient to find the infimum of 𝑈(𝑃, 𝑓 ) for all 𝑃. We obtain ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . □ Proposition 5.2.2. Let 𝑎 &lt; 𝑏 &lt; 𝑐. A function 𝑓 : [𝑎, 𝑐] → ℝ is Riemann integrable if and only if 𝑓 is Riemann integrable on [𝑎, 𝑏] and [𝑏, 𝑐]. If 𝑓 is Riemann integrable, then ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . Proof. Suppose 𝑓 ∈ R ( [𝑎, 𝑐] ) . Then it is bounded and ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 . The lemma gives ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 ≤ ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 = ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 . Thus the inequality is an equality: ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . As we also know ∫ 𝑏 𝑎 𝑓 ≤ ∫ 𝑏 𝑎 𝑓 and ∫ 𝑐 𝑏 𝑓 ≤ ∫ 𝑐 𝑏 𝑓 , we conclude ∫ 𝑏 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 and ∫ 𝑐 𝑏 𝑓 = ∫ 𝑐 𝑏 𝑓 . Thus 𝑓 is Riemann integrable on [𝑎, 𝑏] and [𝑏, 𝑐] and the desired formula holds." loading="lazy"></b>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <span class="c5">7 passages, to be read in this order</span> <span class="c6"><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i></span>
+
+  <span class="c2 b"> 1</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 202 <i>·</i> statement</span>
+
+     <b class="o" style="--c:82;--r:10;--f:0;--v:10;--w:82"><img src="images/passages/e24851dc.png" alt="Theorem 5.3.3. Let 𝑓 : [𝑎, 𝑏] → ℝ be a Riemann integrable function. Define 𝐹(𝑥) ∫ 𝑥 𝑎 𝑓 . First, 𝐹 is continuous on [𝑎, 𝑏]. Second, if 𝑓 is continuous at 𝑐 ∈ [𝑎, 𝑏], then 𝐹 is differentiable at 𝑐 and 𝐹 ′ (𝑐) = 𝑓 (𝑐)." loading="lazy"></b>
+
+
+
+
+
+
+
+
+
+
+
+  <span class="c2 b"> 2</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 182 <i>·</i> proof</span>
+
+     <b class="o" style="--c:82;--r:30;--f:0;--v:30;--w:82"><img src="images/passages/cad35b99.png" alt="Proof. Let 𝑃 be a partition of [𝑎, 𝑏]. Note that for all 𝑖, we have 𝑚 ≤ 𝑚𝑖 ≤ 𝑀𝑖 ≤ 𝑀. We also have ∑𝑛 𝑖=1 Δ𝑥𝑖 = (𝑏 - 𝑎). Therefore, 𝑚(𝑏 - 𝑎) ≤ 𝐿(𝑃, 𝑓 ) ≤ 𝑈(𝑃, 𝑓 ) ≤ 𝑀(𝑏 - 𝑎). (5.1) 𝑚(𝑏 - 𝑎) = 𝑚 ( 𝑛∑ 𝑖=1 Δ𝑥𝑖 ) = 𝑛∑ 𝑖=1 𝑚Δ𝑥𝑖 ≤ 𝑛∑ 𝑖=1 𝑚𝑖Δ𝑥𝑖 ≤ 𝑛∑ 𝑖=1 𝑀𝑖Δ𝑥𝑖 ≤ 𝑛∑ 𝑖=1 𝑀Δ𝑥𝑖 = 𝑀 ( 𝑛∑ 𝑖=1 Δ𝑥𝑖 ) = 𝑀(𝑏 - 𝑎). Hence, we get ( 5.1 ). In particular, the sets of lower and upper sums are bounded sets. □ Definition 5.1.3. As the sets of lower and upper Darboux sums are bounded, we define ∫ 𝑏 𝑎 𝑓 (𝑥) 𝑑𝑥 sup { 𝐿(𝑃, 𝑓 ) : 𝑃 a partition of [𝑎, 𝑏] } , ∫ 𝑏 𝑎 𝑓 (𝑥) 𝑑𝑥 inf { 𝑈(𝑃, 𝑓 ) : 𝑃 a partition of [𝑎, 𝑏] } . We call ∫ the lower Darboux integral and ∫ the upper Darboux integral. To avoid worrying about the variable of integration, we often simply write ∫ 𝑏 𝑎 𝑓 ∫ 𝑏 𝑎 𝑓 (𝑥) 𝑑𝑥 and ∫ 𝑏 𝑎 𝑓 ∫ 𝑏 𝑎 𝑓 (𝑥) 𝑑𝑥." loading="lazy"></b>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+     <span class="c7"><i>→</i> explains <i>“</i>Proposition 5.1.2<i>”</i> in passage 3</span>
+
+
+  <span class="c2 b"> 3</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 184 <i>·</i> proof</span>
+
+     <b class="o" style="--c:82;--r:16;--f:0;--v:16;--w:82"><img src="images/passages/df436c47.png" alt="Proposition 5.1.8. Let 𝑓 : [𝑎, 𝑏] → ℝ be a bounded function. Let 𝑚, 𝑀 ∈ ℝ be such that for all 𝑥 ∈ [𝑎, 𝑏], we have 𝑚 ≤ 𝑓 (𝑥) ≤ 𝑀. Then 𝑚(𝑏 - 𝑎) ≤ ∫ 𝑏 𝑎 𝑓 ≤ ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎). (5.2) Proof. By Proposition 5.1.2 , for every partition 𝑃, 𝑚(𝑏 - 𝑎) ≤ 𝐿(𝑃, 𝑓 ) ≤ 𝑈(𝑃, 𝑓 ) ≤ 𝑀(𝑏 - 𝑎). The inequality 𝑚(𝑏-𝑎) ≤ 𝐿(𝑃, 𝑓 ) implies 𝑚(𝑏-𝑎) ≤ ∫ 𝑏 𝑎 𝑓 . The inequality 𝑈(𝑃, 𝑓 ) ≤ 𝑀(𝑏-𝑎) implies ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎)." loading="lazy"></b>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+     <span class="c7"><i>→</i> explains <i>“</i><i>≤</i> <i>∫</i> <i>𝑥</i> <i>𝑐</i> <i>𝑓</i> <i>≤</i><i>”</i> in passage 7</span>
+     <span class="c7"><i>→</i> explains <i>“</i>Proposition 5.1.10<i>”</i> in passage 4</span>
+
+
+  <span class="c2 b"> 4</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 185 <i>·</i> statement</span>
+
+     <b class="o" style="--c:82;--r:13;--f:0;--v:13;--w:82"><img src="images/passages/cb0818b6.png" alt="Proposition 5.1.10. Let 𝑓 : [𝑎, 𝑏] → ℝ be a Riemann integrable function. Let 𝑚, 𝑀 ∈ ℝ be such that 𝑚 ≤ 𝑓 (𝑥) ≤ 𝑀 for all 𝑥 ∈ [𝑎, 𝑏]. Then 𝑚(𝑏 - 𝑎) ≤ ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎). A weaker form of this proposition is often useful: If 𝑓 (𝑥) ≤ 𝑀 for all 𝑥 ∈ [𝑎, 𝑏], then ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎)." loading="lazy"></b>
+
+
+
+
+
+
+
+
+
+
+
+
+     <span class="c7"><i>→</i> explains <i>“</i><i>≤</i> <i>∫</i> <i>𝑥</i> <i>𝑐</i> <i>𝑓</i> <i>≤</i><i>”</i> in passage 7</span>
+
+
+  <span class="c2 b"> 5</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 191 <i>·</i> statement</span>
+
+     <b class="o" style="--c:82;--r:40;--f:0;--v:40;--w:82"><img src="images/passages/19f497e3.png" alt="Lemma 5.2.1. Suppose 𝑎 &lt; 𝑏 &lt; 𝑐 and 𝑓 : [𝑎, 𝑐] → ℝ is a bounded function. Then ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 and ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . Proof. If we have partitions 𝑃1 = {𝑥0, 𝑥1, . . . , 𝑥𝑘} of [𝑎, 𝑏] and 𝑃2 = {𝑥𝑘, 𝑥𝑘+1, . . . , 𝑥𝑛} of [𝑏, 𝑐], then the set 𝑃 𝑃1 ∪ 𝑃2 = {𝑥0, 𝑥1, . . . , 𝑥𝑛} is a partition of [𝑎, 𝑐]. We find 𝐿(𝑃, 𝑓 ) = 𝑛∑ 𝑖=1 𝑚𝑖Δ𝑥𝑖 = 𝑘∑ 𝑖=1 𝑚𝑖Δ𝑥𝑖 + 𝑛∑ 𝑖=𝑘+1 𝑚𝑖Δ𝑥𝑖 = 𝐿(𝑃1, 𝑓 ) + 𝐿(𝑃2, 𝑓 ). When we take the supremum of the right-hand side over all 𝑃1 and 𝑃2, we are taking a supremum of the left-hand side over all partitions 𝑃 of [𝑎, 𝑐] that contain 𝑏. If 𝑄 is a partition of [𝑎, 𝑐] and 𝑃 = 𝑄 ∪ {𝑏}, then 𝑃 is a refinement of 𝑄 and so 𝐿(𝑄, 𝑓 ) ≤ 𝐿(𝑃, 𝑓 ). Therefore, taking a supremum only over the 𝑃 that contain 𝑏 is sufficient to find the supremumof 𝐿(𝑃, 𝑓 ) over all partitions 𝑃, see Exercise 1.1.9 . Finally, recall Exercise 1.2.9 to compute ∫ 𝑐 𝑎 𝑓 = sup { 𝐿(𝑃, 𝑓 ) : 𝑃 a partition of [𝑎, 𝑐] } = sup { 𝐿(𝑃, 𝑓 ) : 𝑃 a partition of [𝑎, 𝑐], 𝑏 ∈ 𝑃 } = sup { 𝐿(𝑃1, 𝑓 ) + 𝐿(𝑃2, 𝑓 ) : 𝑃1 a partition of [𝑎, 𝑏], 𝑃2 a partition of [𝑏, 𝑐] } = sup { 𝐿(𝑃1, 𝑓 ) : 𝑃1 a partition of [𝑎, 𝑏] } + sup { 𝐿(𝑃2, 𝑓 ) : 𝑃2 a partition of [𝑏, 𝑐] } = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . Similarly, for 𝑃, 𝑃1, and 𝑃2 as above, we obtain 𝑈(𝑃, 𝑓 ) = 𝑛∑ 𝑖=1 𝑀𝑖Δ𝑥𝑖 = 𝑘∑ 𝑖=1 𝑀𝑖Δ𝑥𝑖 + 𝑛∑ 𝑖=𝑘+1 𝑀𝑖Δ𝑥𝑖 = 𝑈(𝑃1, 𝑓 ) + 𝑈(𝑃2, 𝑓 )." loading="lazy"></b>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+     <span class="c7"><i>→</i> explains <i>“</i>The lemma<i>”</i> in passage 6</span>
+
+      <span class="c9"><i>○</i></span> <span class="c5">it also uses </span><span class="c7"><i>“</i><i>𝑃</i> is a refinement of <i>𝑄</i><i>”</i></span><span class="c5">  not looked for yet</span>
+
+  <span class="c2 b"> 6</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 192 <i>·</i> statement</span>
+
+     <b class="o" style="--c:82;--r:39;--f:0;--v:39;--w:82"><img src="images/passages/79694b87.png" alt="We wish to take the infimum on the right over all 𝑃1 and 𝑃2, and so we are taking the infimum over all partitions 𝑃 of [𝑎, 𝑐] that contain 𝑏. If 𝑄 is a partition of [𝑎, 𝑐] and 𝑃 = 𝑄 ∪ {𝑏}, then 𝑃 is a refinement of 𝑄 and so 𝑈(𝑄, 𝑓 ) ≥ 𝑈(𝑃, 𝑓 ). Therefore, taking an infimum only over the 𝑃 that contain 𝑏 is sufficient to find the infimum of 𝑈(𝑃, 𝑓 ) for all 𝑃. We obtain ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . □ Proposition 5.2.2. Let 𝑎 &lt; 𝑏 &lt; 𝑐. A function 𝑓 : [𝑎, 𝑐] → ℝ is Riemann integrable if and only if 𝑓 is Riemann integrable on [𝑎, 𝑏] and [𝑏, 𝑐]. If 𝑓 is Riemann integrable, then ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . Proof. Suppose 𝑓 ∈ R ( [𝑎, 𝑐] ) . Then it is bounded and ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 . The lemma gives ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 ≤ ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 = ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 . Thus the inequality is an equality: ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . As we also know ∫ 𝑏 𝑎 𝑓 ≤ ∫ 𝑏 𝑎 𝑓 and ∫ 𝑐 𝑏 𝑓 ≤ ∫ 𝑐 𝑏 𝑓 , we conclude ∫ 𝑏 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 and ∫ 𝑐 𝑏 𝑓 = ∫ 𝑐 𝑏 𝑓 . Thus 𝑓 is Riemann integrable on [𝑎, 𝑏] and [𝑏, 𝑐] and the desired formula holds." loading="lazy"></b>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+     <span class="c7"><i>→</i> explains <i>“</i><i>∫</i> <i>𝑥</i> <i>𝑎</i> <i>𝑓</i> - <i>∫</i> <i>𝑐</i> <i>𝑎</i> <i>𝑓</i><i>”</i> in passage 7</span>
+
+
+  <span class="c2 b"> 7</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 202 <i>·</i> proof</span>
+
+     <b class="o" style="--c:82;--r:24;--f:0;--v:24;--w:82"><img src="images/passages/9474a3e5.png" alt="Now suppose 𝑓 is continuous at 𝑐. Let 𝜖 &gt; 0 be given. Let 𝛿 &gt; 0 be such that for 𝑥 ∈ [𝑎, 𝑏], |𝑥 - 𝑐| &lt; 𝛿 implies 𝑓 (𝑥) - 𝑓 (𝑐) &lt; 𝜖. In particular, for such 𝑥, we have 𝑓 (𝑐) - 𝜖 &lt; 𝑓 (𝑥) &lt; 𝑓 (𝑐) + 𝜖. Thus if 𝑥 &gt; 𝑐, then Of course, if 𝑓 is continuous on [𝑎, 𝑏], then it is automatically Riemann integrable, 𝐹 is differentiable on all of [𝑎, 𝑏] and 𝐹 ′ (𝑥) = 𝑓 (𝑥) for all 𝑥 ∈ [𝑎, 𝑏]. ( 𝑓 (𝑐) - 𝜖 ) (𝑥 - 𝑐) ≤ ∫ 𝑥 𝑐 𝑓 ≤ ( 𝑓 (𝑐) + 𝜖 ) (𝑥 - 𝑐). When 𝑐 &gt; 𝑥, then the inequalities are reversed. Therefore, assuming 𝑥 ≠ 𝑐, we get 𝑓 (𝑐) - 𝜖 ≤ ∫ 𝑥 𝑐 𝑓 𝑥 - 𝑐 ≤ 𝑓 (𝑐) + 𝜖. 𝐹(𝑥) - 𝐹(𝑐) 𝑥 - 𝑐 = ∫ 𝑥 𝑎 𝑓 - ∫ 𝑐 𝑎 𝑓 𝑥 - 𝑐 = ∫ 𝑥 𝑐 𝑓 𝑥 - 𝑐 , As" loading="lazy"></b>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <span class="c5">Figure</span> <span class="c1 b">Basic Analysis I, p. 200</span></pre></div><pre class="foot">  <span class="c5">7 passages. 1 phrase is still open.</span>
+<span class="c6"><i>╭</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>╮</i></span>
+<span class="c6"><i>│</i></span>  <span class="c5">Ask in plain words, or type / for the commands</span>                                                      <span class="c6"><i>│</i></span>
+<span class="c6"><i>╰</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>╯</i></span>
+  <span class="c2">^R</span><span class="c5"> my reasoning   </span><span class="c2">^P</span><span class="c5"> as graph   </span><span class="c2">^N</span><span class="c5"> new   </span><span class="c2">^O</span><span class="c5"> searches</span>
+  <span class="c5">all sources <i>·</i> claude-sonnet-5-6 <i>·</i> </span><span class="c8"><i>●</i></span><span class="c5"> search <i>·</i> </span><span class="c8"><i>●</i></span><span class="c5"> reranker</span></pre></div>
+<div class="scr" data-s="reason" data-w="mid" hidden><div class="list" tabindex="0" role="region" aria-label="The list, which scrolls"><pre>
+ <span class="g1"> </span><span class="c2 g1 b">?</span><span class="g1"> </span><span class="c3 g1 b">Why does the derivative of the integral give back the function?</span><span class="g1">    </span>
+
+      <span class="c10"><i>✎</i></span> <span class="c10">Your reasoning                                                </span>
+        <span class="c1">Near c the values of f are close to f(c), so the integral from</span>
+        <span class="c1">c to x is close to f(c)(x <i>−</i> c). This works for every </span>
+        <span class="c1">integrable function f.</span>
+          <span class="c7"><i>↳</i></span> <span class="c10"><i>“</i>Near c the values of f are close to f(c)<i>”</i></span>
+              <span class="c5"><i>│</i></span> <span class="c1 b">Basic Analysis I, p. 202                          </span>
+                <b class="o" style="--c:50;--r:15;--f:0;--v:15;--w:50"><img src="images/passages/ade3f214.png" alt="Now suppose 𝑓 is continuous at 𝑐. Let 𝜖 &gt; 0 be given. Let 𝛿 &gt; 0 be such that for 𝑥 ∈ [𝑎, 𝑏], |𝑥 - 𝑐| &lt; 𝛿 implies 𝑓 (𝑥) - 𝑓 (𝑐) &lt; 𝜖. In particular, for such 𝑥, we have 𝑓 (𝑐) - 𝜖 &lt; 𝑓 (𝑥) &lt; 𝑓 (𝑐) + 𝜖. Thus if 𝑥 &gt; 𝑐, then Of course, if 𝑓 is continuous on [𝑎, 𝑏], then it is automatically Riemann integrable, 𝐹 is differentiable on all of [𝑎, 𝑏] and 𝐹 ′ (𝑥) = 𝑓 (𝑥) for all 𝑥 ∈ [𝑎, 𝑏]. ( 𝑓 (𝑐) - 𝜖 ) (𝑥 - 𝑐) ≤ ∫ 𝑥 𝑐 𝑓 ≤ ( 𝑓 (𝑐) + 𝜖 ) (𝑥 - 𝑐). When 𝑐 &gt; 𝑥, then the inequalities are reversed. Therefore, assuming 𝑥 ≠ 𝑐, we get 𝑓 (𝑐) - 𝜖 ≤ ∫ 𝑥 𝑐 𝑓 𝑥 - 𝑐 ≤ 𝑓 (𝑐) + 𝜖. 𝐹(𝑥) - 𝐹(𝑐) 𝑥 - 𝑐 = ∫ 𝑥 𝑎 𝑓 - ∫ 𝑐 𝑎 𝑓 𝑥 - 𝑐 = ∫ 𝑥 𝑐 𝑓 𝑥 - 𝑐 , As" loading="lazy"></b>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+          <span class="c7"><i>↳</i></span> <span class="c10"><i>“</i>so the integral from c to x is close to f(c)(x <i>−</i> c)<i>”</i></span>
+              <span class="c5"><i>│</i></span> <span class="c1 b">Basic Analysis I, p. 202                          </span>
+                <b class="o" style="--c:50;--r:15;--f:0;--v:15;--w:50"><img src="images/passages/ade3f214.png" alt="Now suppose 𝑓 is continuous at 𝑐. Let 𝜖 &gt; 0 be given. Let 𝛿 &gt; 0 be such that for 𝑥 ∈ [𝑎, 𝑏], |𝑥 - 𝑐| &lt; 𝛿 implies 𝑓 (𝑥) - 𝑓 (𝑐) &lt; 𝜖. In particular, for such 𝑥, we have 𝑓 (𝑐) - 𝜖 &lt; 𝑓 (𝑥) &lt; 𝑓 (𝑐) + 𝜖. Thus if 𝑥 &gt; 𝑐, then Of course, if 𝑓 is continuous on [𝑎, 𝑏], then it is automatically Riemann integrable, 𝐹 is differentiable on all of [𝑎, 𝑏] and 𝐹 ′ (𝑥) = 𝑓 (𝑥) for all 𝑥 ∈ [𝑎, 𝑏]. ( 𝑓 (𝑐) - 𝜖 ) (𝑥 - 𝑐) ≤ ∫ 𝑥 𝑐 𝑓 ≤ ( 𝑓 (𝑐) + 𝜖 ) (𝑥 - 𝑐). When 𝑐 &gt; 𝑥, then the inequalities are reversed. Therefore, assuming 𝑥 ≠ 𝑐, we get 𝑓 (𝑐) - 𝜖 ≤ ∫ 𝑥 𝑐 𝑓 𝑥 - 𝑐 ≤ 𝑓 (𝑐) + 𝜖. 𝐹(𝑥) - 𝐹(𝑐) 𝑥 - 𝑐 = ∫ 𝑥 𝑎 𝑓 - ∫ 𝑐 𝑎 𝑓 𝑥 - 𝑐 = ∫ 𝑥 𝑐 𝑓 𝑥 - 𝑐 , As" loading="lazy"></b>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+          <span class="c7"><i>↳</i></span> <span class="c10"><i>“</i>This works for every integrable function f.<i>”</i></span>
+              <span class="c5"><i>│</i></span> <span class="c1 b">Basic Analysis I, p. 202                          </span>
+                <b class="o" style="--c:50;--r:6;--f:0;--v:6;--w:50"><img src="images/passages/786a266c.png" alt="Theorem 5.3.3. Let 𝑓 : [𝑎, 𝑏] → ℝ be a Riemann integrable function. Define 𝐹(𝑥) ∫ 𝑥 𝑎 𝑓 . First, 𝐹 is continuous on [𝑎, 𝑏]. Second, if 𝑓 is continuous at 𝑐 ∈ [𝑎, 𝑏], then 𝐹 is differentiable at 𝑐 and 𝐹 ′ (𝑐) = 𝑓 (𝑐)." loading="lazy"></b>
+
+
+
+
+
+          <span class="c5">Not used in what you wrote</span>
+              <span class="c5"><i>│</i></span> <span class="c1 b">Basic Analysis I, p. 185                          </span>
+                <b class="o" style="--c:50;--r:8;--f:0;--v:8;--w:50"><img src="images/passages/0a185708.png" alt="Proposition 5.1.10. Let 𝑓 : [𝑎, 𝑏] → ℝ be a Riemann integrable function. Let 𝑚, 𝑀 ∈ ℝ be such that 𝑚 ≤ 𝑓 (𝑥) ≤ 𝑀 for all 𝑥 ∈ [𝑎, 𝑏]. Then 𝑚(𝑏 - 𝑎) ≤ ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎). A weaker form of this proposition is often useful: If 𝑓 (𝑥) ≤ 𝑀 for all 𝑥 ∈ [𝑎, 𝑏], then ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎)." loading="lazy"></b>
+
+
+
+
+
+
+
+              <span class="c5"><i>│</i></span> <span class="c1 b">Basic Analysis I, p. 192                          </span>
+                <b class="o" style="--c:50;--r:24;--f:0;--v:24;--w:50"><img src="images/passages/68ad741b.png" alt="We wish to take the infimum on the right over all 𝑃1 and 𝑃2, and so we are taking the infimum over all partitions 𝑃 of [𝑎, 𝑐] that contain 𝑏. If 𝑄 is a partition of [𝑎, 𝑐] and 𝑃 = 𝑄 ∪ {𝑏}, then 𝑃 is a refinement of 𝑄 and so 𝑈(𝑄, 𝑓 ) ≥ 𝑈(𝑃, 𝑓 ). Therefore, taking an infimum only over the 𝑃 that contain 𝑏 is sufficient to find the infimum of 𝑈(𝑃, 𝑓 ) for all 𝑃. We obtain ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . □ Proposition 5.2.2. Let 𝑎 &lt; 𝑏 &lt; 𝑐. A function 𝑓 : [𝑎, 𝑐] → ℝ is Riemann integrable if and only if 𝑓 is Riemann integrable on [𝑎, 𝑏] and [𝑏, 𝑐]. If 𝑓 is Riemann integrable, then ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . Proof. Suppose 𝑓 ∈ R ( [𝑎, 𝑐] ) . Then it is bounded and ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 . The lemma gives ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 ≤ ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 = ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 . Thus the inequality is an equality: ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . As we also know ∫ 𝑏 𝑎 𝑓 ≤ ∫ 𝑏 𝑎 𝑓 and ∫ 𝑐 𝑏 𝑓 ≤ ∫ 𝑐 𝑏 𝑓 , we conclude ∫ 𝑏 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 and ∫ 𝑐 𝑏 𝑓 = ∫ 𝑐 𝑏 𝑓 . Thus 𝑓 is Riemann integrable on [𝑎, 𝑏] and [𝑏, 𝑐] and the desired formula holds." loading="lazy"></b>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <span class="c5">7 passages, to be read in this order</span> <span class="c6"><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i></span>
+
+  <span class="c2 b"> 1</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 202 <i>·</i> statement</span>
+
+     <b class="o" style="--c:50;--r:6;--f:0;--v:6;--w:50"><img src="images/passages/786a266c.png" alt="Theorem 5.3.3. Let 𝑓 : [𝑎, 𝑏] → ℝ be a Riemann integrable function. Define 𝐹(𝑥) ∫ 𝑥 𝑎 𝑓 . First, 𝐹 is continuous on [𝑎, 𝑏]. Second, if 𝑓 is continuous at 𝑐 ∈ [𝑎, 𝑏], then 𝐹 is differentiable at 𝑐 and 𝐹 ′ (𝑐) = 𝑓 (𝑐)." loading="lazy"></b>
+
+
+
+
+
+
+
+  <span class="c2 b"> 2</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 182 <i>·</i> proof</span>
+
+     <b class="o" style="--c:50;--r:19;--f:0;--v:19;--w:50"><img src="images/passages/fe76e39e.png" alt="Proof. Let 𝑃 be a partition of [𝑎, 𝑏]. Note that for all 𝑖, we have 𝑚 ≤ 𝑚𝑖 ≤ 𝑀𝑖 ≤ 𝑀. We also have ∑𝑛 𝑖=1 Δ𝑥𝑖 = (𝑏 - 𝑎). Therefore, 𝑚(𝑏 - 𝑎) ≤ 𝐿(𝑃, 𝑓 ) ≤ 𝑈(𝑃, 𝑓 ) ≤ 𝑀(𝑏 - 𝑎). (5.1) 𝑚(𝑏 - 𝑎) = 𝑚 ( 𝑛∑ 𝑖=1 Δ𝑥𝑖 ) = 𝑛∑ 𝑖=1 𝑚Δ𝑥𝑖 ≤ 𝑛∑ 𝑖=1 𝑚𝑖Δ𝑥𝑖 ≤ 𝑛∑ 𝑖=1 𝑀𝑖Δ𝑥𝑖 ≤ 𝑛∑ 𝑖=1 𝑀Δ𝑥𝑖 = 𝑀 ( 𝑛∑ 𝑖=1 Δ𝑥𝑖 ) = 𝑀(𝑏 - 𝑎). Hence, we get ( 5.1 ). In particular, the sets of lower and upper sums are bounded sets. □ Definition 5.1.3. As the sets of lower and upper Darboux sums are bounded, we define ∫ 𝑏 𝑎 𝑓 (𝑥) 𝑑𝑥 sup { 𝐿(𝑃, 𝑓 ) : 𝑃 a partition of [𝑎, 𝑏] } , ∫ 𝑏 𝑎 𝑓 (𝑥) 𝑑𝑥 inf { 𝑈(𝑃, 𝑓 ) : 𝑃 a partition of [𝑎, 𝑏] } . We call ∫ the lower Darboux integral and ∫ the upper Darboux integral. To avoid worrying about the variable of integration, we often simply write ∫ 𝑏 𝑎 𝑓 ∫ 𝑏 𝑎 𝑓 (𝑥) 𝑑𝑥 and ∫ 𝑏 𝑎 𝑓 ∫ 𝑏 𝑎 𝑓 (𝑥) 𝑑𝑥." loading="lazy"></b>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+     <span class="c7"><i>→</i> explains <i>“</i>Proposition 5.1.2<i>”</i> in passage 3</span>
+
+
+  <span class="c2 b"> 3</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 184 <i>·</i> proof</span>
+
+     <b class="o" style="--c:50;--r:10;--f:0;--v:10;--w:50"><img src="images/passages/60859fbb.png" alt="Proposition 5.1.8. Let 𝑓 : [𝑎, 𝑏] → ℝ be a bounded function. Let 𝑚, 𝑀 ∈ ℝ be such that for all 𝑥 ∈ [𝑎, 𝑏], we have 𝑚 ≤ 𝑓 (𝑥) ≤ 𝑀. Then 𝑚(𝑏 - 𝑎) ≤ ∫ 𝑏 𝑎 𝑓 ≤ ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎). (5.2) Proof. By Proposition 5.1.2 , for every partition 𝑃, 𝑚(𝑏 - 𝑎) ≤ 𝐿(𝑃, 𝑓 ) ≤ 𝑈(𝑃, 𝑓 ) ≤ 𝑀(𝑏 - 𝑎). The inequality 𝑚(𝑏-𝑎) ≤ 𝐿(𝑃, 𝑓 ) implies 𝑚(𝑏-𝑎) ≤ ∫ 𝑏 𝑎 𝑓 . The inequality 𝑈(𝑃, 𝑓 ) ≤ 𝑀(𝑏-𝑎) implies ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎)." loading="lazy"></b>
+
+
+
+
+
+
+
+
+
+     <span class="c7"><i>→</i> explains <i>“</i><i>≤</i> <i>∫</i> <i>𝑥</i> <i>𝑐</i> <i>𝑓</i> <i>≤</i><i>”</i> in passage 7</span>
+     <span class="c7"><i>→</i> explains <i>“</i>Proposition 5.1.10<i>”</i> in passage 4</span>
+
+
+  <span class="c2 b"> 4</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 185 <i>·</i> statement</span>
+
+     <b class="o" style="--c:50;--r:8;--f:0;--v:8;--w:50"><img src="images/passages/0a185708.png" alt="Proposition 5.1.10. Let 𝑓 : [𝑎, 𝑏] → ℝ be a Riemann integrable function. Let 𝑚, 𝑀 ∈ ℝ be such that 𝑚 ≤ 𝑓 (𝑥) ≤ 𝑀 for all 𝑥 ∈ [𝑎, 𝑏]. Then 𝑚(𝑏 - 𝑎) ≤ ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎). A weaker form of this proposition is often useful: If 𝑓 (𝑥) ≤ 𝑀 for all 𝑥 ∈ [𝑎, 𝑏], then ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎)." loading="lazy"></b>
+
+
+
+
+
+
+
+     <span class="c7"><i>→</i> explains <i>“</i><i>≤</i> <i>∫</i> <i>𝑥</i> <i>𝑐</i> <i>𝑓</i> <i>≤</i><i>”</i> in passage 7</span>
+
+
+  <span class="c2 b"> 5</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 191 <i>·</i> statement</span>
+
+     <b class="o" style="--c:50;--r:25;--f:0;--v:25;--w:50"><img src="images/passages/297b7ece.png" alt="Lemma 5.2.1. Suppose 𝑎 &lt; 𝑏 &lt; 𝑐 and 𝑓 : [𝑎, 𝑐] → ℝ is a bounded function. Then ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 and ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . Proof. If we have partitions 𝑃1 = {𝑥0, 𝑥1, . . . , 𝑥𝑘} of [𝑎, 𝑏] and 𝑃2 = {𝑥𝑘, 𝑥𝑘+1, . . . , 𝑥𝑛} of [𝑏, 𝑐], then the set 𝑃 𝑃1 ∪ 𝑃2 = {𝑥0, 𝑥1, . . . , 𝑥𝑛} is a partition of [𝑎, 𝑐]. We find 𝐿(𝑃, 𝑓 ) = 𝑛∑ 𝑖=1 𝑚𝑖Δ𝑥𝑖 = 𝑘∑ 𝑖=1 𝑚𝑖Δ𝑥𝑖 + 𝑛∑ 𝑖=𝑘+1 𝑚𝑖Δ𝑥𝑖 = 𝐿(𝑃1, 𝑓 ) + 𝐿(𝑃2, 𝑓 ). When we take the supremum of the right-hand side over all 𝑃1 and 𝑃2, we are taking a supremum of the left-hand side over all partitions 𝑃 of [𝑎, 𝑐] that contain 𝑏. If 𝑄 is a partition of [𝑎, 𝑐] and 𝑃 = 𝑄 ∪ {𝑏}, then 𝑃 is a refinement of 𝑄 and so 𝐿(𝑄, 𝑓 ) ≤ 𝐿(𝑃, 𝑓 ). Therefore, taking a supremum only over the 𝑃 that contain 𝑏 is sufficient to find the supremumof 𝐿(𝑃, 𝑓 ) over all partitions 𝑃, see Exercise 1.1.9 . Finally, recall Exercise 1.2.9 to compute ∫ 𝑐 𝑎 𝑓 = sup { 𝐿(𝑃, 𝑓 ) : 𝑃 a partition of [𝑎, 𝑐] } = sup { 𝐿(𝑃, 𝑓 ) : 𝑃 a partition of [𝑎, 𝑐], 𝑏 ∈ 𝑃 } = sup { 𝐿(𝑃1, 𝑓 ) + 𝐿(𝑃2, 𝑓 ) : 𝑃1 a partition of [𝑎, 𝑏], 𝑃2 a partition of [𝑏, 𝑐] } = sup { 𝐿(𝑃1, 𝑓 ) : 𝑃1 a partition of [𝑎, 𝑏] } + sup { 𝐿(𝑃2, 𝑓 ) : 𝑃2 a partition of [𝑏, 𝑐] } = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . Similarly, for 𝑃, 𝑃1, and 𝑃2 as above, we obtain 𝑈(𝑃, 𝑓 ) = 𝑛∑ 𝑖=1 𝑀𝑖Δ𝑥𝑖 = 𝑘∑ 𝑖=1 𝑀𝑖Δ𝑥𝑖 + 𝑛∑ 𝑖=𝑘+1 𝑀𝑖Δ𝑥𝑖 = 𝑈(𝑃1, 𝑓 ) + 𝑈(𝑃2, 𝑓 )." loading="lazy"></b>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+     <span class="c7"><i>→</i> explains <i>“</i>The lemma<i>”</i> in passage 6</span>
+
+      <span class="c9"><i>○</i></span> <span class="c5">it also uses </span><span class="c7"><i>“</i><i>𝑃</i> is a refinement of <i>𝑄</i><i>”</i></span><span class="c5">  not looked for yet</span>
+
+  <span class="c2 b"> 6</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 192 <i>·</i> statement</span>
+
+     <b class="o" style="--c:50;--r:24;--f:0;--v:24;--w:50"><img src="images/passages/68ad741b.png" alt="We wish to take the infimum on the right over all 𝑃1 and 𝑃2, and so we are taking the infimum over all partitions 𝑃 of [𝑎, 𝑐] that contain 𝑏. If 𝑄 is a partition of [𝑎, 𝑐] and 𝑃 = 𝑄 ∪ {𝑏}, then 𝑃 is a refinement of 𝑄 and so 𝑈(𝑄, 𝑓 ) ≥ 𝑈(𝑃, 𝑓 ). Therefore, taking an infimum only over the 𝑃 that contain 𝑏 is sufficient to find the infimum of 𝑈(𝑃, 𝑓 ) for all 𝑃. We obtain ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . □ Proposition 5.2.2. Let 𝑎 &lt; 𝑏 &lt; 𝑐. A function 𝑓 : [𝑎, 𝑐] → ℝ is Riemann integrable if and only if 𝑓 is Riemann integrable on [𝑎, 𝑏] and [𝑏, 𝑐]. If 𝑓 is Riemann integrable, then ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . Proof. Suppose 𝑓 ∈ R ( [𝑎, 𝑐] ) . Then it is bounded and ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 . The lemma gives ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 ≤ ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 = ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 . Thus the inequality is an equality: ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . As we also know ∫ 𝑏 𝑎 𝑓 ≤ ∫ 𝑏 𝑎 𝑓 and ∫ 𝑐 𝑏 𝑓 ≤ ∫ 𝑐 𝑏 𝑓 , we conclude ∫ 𝑏 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 and ∫ 𝑐 𝑏 𝑓 = ∫ 𝑐 𝑏 𝑓 . Thus 𝑓 is Riemann integrable on [𝑎, 𝑏] and [𝑏, 𝑐] and the desired formula holds." loading="lazy"></b>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+     <span class="c7"><i>→</i> explains <i>“</i><i>∫</i> <i>𝑥</i> <i>𝑎</i> <i>𝑓</i> - <i>∫</i> <i>𝑐</i> <i>𝑎</i> <i>𝑓</i><i>”</i> in passage 7</span>
+
+
+  <span class="c2 b"> 7</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 202 <i>·</i> proof</span>
+
+     <b class="o" style="--c:50;--r:15;--f:0;--v:15;--w:50"><img src="images/passages/ade3f214.png" alt="Now suppose 𝑓 is continuous at 𝑐. Let 𝜖 &gt; 0 be given. Let 𝛿 &gt; 0 be such that for 𝑥 ∈ [𝑎, 𝑏], |𝑥 - 𝑐| &lt; 𝛿 implies 𝑓 (𝑥) - 𝑓 (𝑐) &lt; 𝜖. In particular, for such 𝑥, we have 𝑓 (𝑐) - 𝜖 &lt; 𝑓 (𝑥) &lt; 𝑓 (𝑐) + 𝜖. Thus if 𝑥 &gt; 𝑐, then Of course, if 𝑓 is continuous on [𝑎, 𝑏], then it is automatically Riemann integrable, 𝐹 is differentiable on all of [𝑎, 𝑏] and 𝐹 ′ (𝑥) = 𝑓 (𝑥) for all 𝑥 ∈ [𝑎, 𝑏]. ( 𝑓 (𝑐) - 𝜖 ) (𝑥 - 𝑐) ≤ ∫ 𝑥 𝑐 𝑓 ≤ ( 𝑓 (𝑐) + 𝜖 ) (𝑥 - 𝑐). When 𝑐 &gt; 𝑥, then the inequalities are reversed. Therefore, assuming 𝑥 ≠ 𝑐, we get 𝑓 (𝑐) - 𝜖 ≤ ∫ 𝑥 𝑐 𝑓 𝑥 - 𝑐 ≤ 𝑓 (𝑐) + 𝜖. 𝐹(𝑥) - 𝐹(𝑐) 𝑥 - 𝑐 = ∫ 𝑥 𝑎 𝑓 - ∫ 𝑐 𝑎 𝑓 𝑥 - 𝑐 = ∫ 𝑥 𝑐 𝑓 𝑥 - 𝑐 , As" loading="lazy"></b>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <span class="c5">Figure</span> <span class="c1 b">Basic Analysis I, p. 200</span></pre></div><pre class="foot">  <span class="c5">7 passages. 1 phrase is still open.</span>
+<span class="c6"><i>╭</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>╮</i></span>
+<span class="c6"><i>│</i></span>  <span class="c5">Ask in plain words, or type / for the commands</span>                      <span class="c6"><i>│</i></span>
+<span class="c6"><i>╰</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>╯</i></span>
+  <span class="c2">^R</span><span class="c5"> my reasoning   </span><span class="c2">^P</span><span class="c5"> as graph   </span><span class="c2">^N</span><span class="c5"> new   </span><span class="c2">^O</span><span class="c5"> searches</span>
+  <span class="c5">all sources <i>·</i> claude-sonnet-5-6 <i>·</i> </span><span class="c8"><i>●</i></span><span class="c5"> search <i>·</i> </span><span class="c8"><i>●</i></span><span class="c5"> reranker</span></pre></div>
+<div class="scr" data-s="reason" data-w="slim" hidden><div class="list" tabindex="0" role="region" aria-label="The list, which scrolls"><pre>
+ <span class="g1"> </span><span class="c2 g1 b">?</span><span class="g1"> </span><span class="c3 g1 b">Why does the derivative of the integral </span><span class="g1"> </span>
+ <span class="g1">   </span><span class="c3 g1 b">give back the function?                 </span><span class="g1"> </span>
+
+      <span class="c10"><i>✎</i></span> <span class="c10">Your reasoning                      </span>
+        <span class="c1">Near c the values of f are close to </span>
+        <span class="c1">f(c), so the integral from c to x is</span>
+        <span class="c1">close to f(c)(x <i>−</i> c). This works for</span>
+        <span class="c1">every integrable function f.</span>
+          <span class="c7"><i>↳</i></span> <span class="c10"><i>“</i>Near c the values of f are     </span>
+            <span class="c10">close to f(c)<i>”</i>                  </span>
+              <span class="c5"><i>│</i></span> <span class="c1 b">Basic Analysis I, p. 202</span>
+<b class="p"><img src="images/passages/9474a3e5.png" width="1476" height="936" alt="Now suppose 𝑓 is continuous at 𝑐. Let 𝜖 &gt; 0 be given. Let 𝛿 &gt; 0 be such that for 𝑥 ∈ [𝑎, 𝑏], |𝑥 - 𝑐| &lt; 𝛿 implies 𝑓 (𝑥) - 𝑓 (𝑐) &lt; 𝜖. In particular, for such 𝑥, we have 𝑓 (𝑐) - 𝜖 &lt; 𝑓 (𝑥) &lt; 𝑓 (𝑐) + 𝜖. Thus if 𝑥 &gt; 𝑐, then Of course, if 𝑓 is continuous on [𝑎, 𝑏], then it is automatically Riemann integrable, 𝐹 is differentiable on all of [𝑎, 𝑏] and 𝐹 ′ (𝑥) = 𝑓 (𝑥) for all 𝑥 ∈ [𝑎, 𝑏]. ( 𝑓 (𝑐) - 𝜖 ) (𝑥 - 𝑐) ≤ ∫ 𝑥 𝑐 𝑓 ≤ ( 𝑓 (𝑐) + 𝜖 ) (𝑥 - 𝑐). When 𝑐 &gt; 𝑥, then the inequalities are reversed. Therefore, assuming 𝑥 ≠ 𝑐, we get 𝑓 (𝑐) - 𝜖 ≤ ∫ 𝑥 𝑐 𝑓 𝑥 - 𝑐 ≤ 𝑓 (𝑐) + 𝜖. 𝐹(𝑥) - 𝐹(𝑐) 𝑥 - 𝑐 = ∫ 𝑥 𝑎 𝑓 - ∫ 𝑐 𝑎 𝑓 𝑥 - 𝑐 = ∫ 𝑥 𝑐 𝑓 𝑥 - 𝑐 , As" loading="lazy"></b>          <span class="c7"><i>↳</i></span> <span class="c10"><i>“</i>so the integral from c to x is </span>
+            <span class="c10">close to f(c)(x <i>−</i> c)<i>”</i>           </span>
+              <span class="c5"><i>│</i></span> <span class="c1 b">Basic Analysis I, p. 202</span>
+<b class="p"><img src="images/passages/9474a3e5.png" width="1476" height="936" alt="Now suppose 𝑓 is continuous at 𝑐. Let 𝜖 &gt; 0 be given. Let 𝛿 &gt; 0 be such that for 𝑥 ∈ [𝑎, 𝑏], |𝑥 - 𝑐| &lt; 𝛿 implies 𝑓 (𝑥) - 𝑓 (𝑐) &lt; 𝜖. In particular, for such 𝑥, we have 𝑓 (𝑐) - 𝜖 &lt; 𝑓 (𝑥) &lt; 𝑓 (𝑐) + 𝜖. Thus if 𝑥 &gt; 𝑐, then Of course, if 𝑓 is continuous on [𝑎, 𝑏], then it is automatically Riemann integrable, 𝐹 is differentiable on all of [𝑎, 𝑏] and 𝐹 ′ (𝑥) = 𝑓 (𝑥) for all 𝑥 ∈ [𝑎, 𝑏]. ( 𝑓 (𝑐) - 𝜖 ) (𝑥 - 𝑐) ≤ ∫ 𝑥 𝑐 𝑓 ≤ ( 𝑓 (𝑐) + 𝜖 ) (𝑥 - 𝑐). When 𝑐 &gt; 𝑥, then the inequalities are reversed. Therefore, assuming 𝑥 ≠ 𝑐, we get 𝑓 (𝑐) - 𝜖 ≤ ∫ 𝑥 𝑐 𝑓 𝑥 - 𝑐 ≤ 𝑓 (𝑐) + 𝜖. 𝐹(𝑥) - 𝐹(𝑐) 𝑥 - 𝑐 = ∫ 𝑥 𝑎 𝑓 - ∫ 𝑐 𝑎 𝑓 𝑥 - 𝑐 = ∫ 𝑥 𝑐 𝑓 𝑥 - 𝑐 , As" loading="lazy"></b>          <span class="c7"><i>↳</i></span> <span class="c10"><i>“</i>This works for every integrable</span>
+            <span class="c10">function f.<i>”</i>                    </span>
+              <span class="c5"><i>│</i></span> <span class="c1 b">Basic Analysis I, p. 202</span>
+<b class="p"><img src="images/passages/e24851dc.png" width="1476" height="390" alt="Theorem 5.3.3. Let 𝑓 : [𝑎, 𝑏] → ℝ be a Riemann integrable function. Define 𝐹(𝑥) ∫ 𝑥 𝑎 𝑓 . First, 𝐹 is continuous on [𝑎, 𝑏]. Second, if 𝑓 is continuous at 𝑐 ∈ [𝑎, 𝑏], then 𝐹 is differentiable at 𝑐 and 𝐹 ′ (𝑐) = 𝑓 (𝑐)." loading="lazy"></b>          <span class="c5">Not used in what you wrote</span>
+              <span class="c5"><i>│</i></span> <span class="c1 b">Basic Analysis I, p. 185</span>
+<b class="p"><img src="images/passages/cb0818b6.png" width="1476" height="507" alt="Proposition 5.1.10. Let 𝑓 : [𝑎, 𝑏] → ℝ be a Riemann integrable function. Let 𝑚, 𝑀 ∈ ℝ be such that 𝑚 ≤ 𝑓 (𝑥) ≤ 𝑀 for all 𝑥 ∈ [𝑎, 𝑏]. Then 𝑚(𝑏 - 𝑎) ≤ ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎). A weaker form of this proposition is often useful: If 𝑓 (𝑥) ≤ 𝑀 for all 𝑥 ∈ [𝑎, 𝑏], then ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎)." loading="lazy"></b>              <span class="c5"><i>│</i></span> <span class="c1 b">Basic Analysis I, p. 192</span>
+<b class="p"><img src="images/passages/79694b87.png" width="1476" height="1521" alt="We wish to take the infimum on the right over all 𝑃1 and 𝑃2, and so we are taking the infimum over all partitions 𝑃 of [𝑎, 𝑐] that contain 𝑏. If 𝑄 is a partition of [𝑎, 𝑐] and 𝑃 = 𝑄 ∪ {𝑏}, then 𝑃 is a refinement of 𝑄 and so 𝑈(𝑄, 𝑓 ) ≥ 𝑈(𝑃, 𝑓 ). Therefore, taking an infimum only over the 𝑃 that contain 𝑏 is sufficient to find the infimum of 𝑈(𝑃, 𝑓 ) for all 𝑃. We obtain ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . □ Proposition 5.2.2. Let 𝑎 &lt; 𝑏 &lt; 𝑐. A function 𝑓 : [𝑎, 𝑐] → ℝ is Riemann integrable if and only if 𝑓 is Riemann integrable on [𝑎, 𝑏] and [𝑏, 𝑐]. If 𝑓 is Riemann integrable, then ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . Proof. Suppose 𝑓 ∈ R ( [𝑎, 𝑐] ) . Then it is bounded and ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 . The lemma gives ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 ≤ ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 = ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 . Thus the inequality is an equality: ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . As we also know ∫ 𝑏 𝑎 𝑓 ≤ ∫ 𝑏 𝑎 𝑓 and ∫ 𝑐 𝑏 𝑓 ≤ ∫ 𝑐 𝑏 𝑓 , we conclude ∫ 𝑏 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 and ∫ 𝑐 𝑏 𝑓 = ∫ 𝑐 𝑏 𝑓 . Thus 𝑓 is Riemann integrable on [𝑎, 𝑏] and [𝑏, 𝑐] and the desired formula holds." loading="lazy"></b>
+  <span class="c5">7 passages, to be read in this order</span> <span class="c6"><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i></span>
+
+  <span class="c2 b"> 1</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 202 <i>·</i> statement</span>
+
+<b class="p"><img src="images/passages/e24851dc.png" width="1476" height="390" alt="Theorem 5.3.3. Let 𝑓 : [𝑎, 𝑏] → ℝ be a Riemann integrable function. Define 𝐹(𝑥) ∫ 𝑥 𝑎 𝑓 . First, 𝐹 is continuous on [𝑎, 𝑏]. Second, if 𝑓 is continuous at 𝑐 ∈ [𝑎, 𝑏], then 𝐹 is differentiable at 𝑐 and 𝐹 ′ (𝑐) = 𝑓 (𝑐)." loading="lazy"></b>
+
+  <span class="c2 b"> 2</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 182 <i>·</i> proof</span>
+
+<b class="p"><img src="images/passages/cad35b99.png" width="1476" height="1170" alt="Proof. Let 𝑃 be a partition of [𝑎, 𝑏]. Note that for all 𝑖, we have 𝑚 ≤ 𝑚𝑖 ≤ 𝑀𝑖 ≤ 𝑀. We also have ∑𝑛 𝑖=1 Δ𝑥𝑖 = (𝑏 - 𝑎). Therefore, 𝑚(𝑏 - 𝑎) ≤ 𝐿(𝑃, 𝑓 ) ≤ 𝑈(𝑃, 𝑓 ) ≤ 𝑀(𝑏 - 𝑎). (5.1) 𝑚(𝑏 - 𝑎) = 𝑚 ( 𝑛∑ 𝑖=1 Δ𝑥𝑖 ) = 𝑛∑ 𝑖=1 𝑚Δ𝑥𝑖 ≤ 𝑛∑ 𝑖=1 𝑚𝑖Δ𝑥𝑖 ≤ 𝑛∑ 𝑖=1 𝑀𝑖Δ𝑥𝑖 ≤ 𝑛∑ 𝑖=1 𝑀Δ𝑥𝑖 = 𝑀 ( 𝑛∑ 𝑖=1 Δ𝑥𝑖 ) = 𝑀(𝑏 - 𝑎). Hence, we get ( 5.1 ). In particular, the sets of lower and upper sums are bounded sets. □ Definition 5.1.3. As the sets of lower and upper Darboux sums are bounded, we define ∫ 𝑏 𝑎 𝑓 (𝑥) 𝑑𝑥 sup { 𝐿(𝑃, 𝑓 ) : 𝑃 a partition of [𝑎, 𝑏] } , ∫ 𝑏 𝑎 𝑓 (𝑥) 𝑑𝑥 inf { 𝑈(𝑃, 𝑓 ) : 𝑃 a partition of [𝑎, 𝑏] } . We call ∫ the lower Darboux integral and ∫ the upper Darboux integral. To avoid worrying about the variable of integration, we often simply write ∫ 𝑏 𝑎 𝑓 ∫ 𝑏 𝑎 𝑓 (𝑥) 𝑑𝑥 and ∫ 𝑏 𝑎 𝑓 ∫ 𝑏 𝑎 𝑓 (𝑥) 𝑑𝑥." loading="lazy"></b>     <span class="c7"><i>→</i> explains <i>“</i>Proposition 5.1.2<i>”</i> in </span>
+     <span class="c7">passage 3</span>
+
+
+  <span class="c2 b"> 3</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 184 <i>·</i> proof</span>
+
+<b class="p"><img src="images/passages/df436c47.png" width="1476" height="624" alt="Proposition 5.1.8. Let 𝑓 : [𝑎, 𝑏] → ℝ be a bounded function. Let 𝑚, 𝑀 ∈ ℝ be such that for all 𝑥 ∈ [𝑎, 𝑏], we have 𝑚 ≤ 𝑓 (𝑥) ≤ 𝑀. Then 𝑚(𝑏 - 𝑎) ≤ ∫ 𝑏 𝑎 𝑓 ≤ ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎). (5.2) Proof. By Proposition 5.1.2 , for every partition 𝑃, 𝑚(𝑏 - 𝑎) ≤ 𝐿(𝑃, 𝑓 ) ≤ 𝑈(𝑃, 𝑓 ) ≤ 𝑀(𝑏 - 𝑎). The inequality 𝑚(𝑏-𝑎) ≤ 𝐿(𝑃, 𝑓 ) implies 𝑚(𝑏-𝑎) ≤ ∫ 𝑏 𝑎 𝑓 . The inequality 𝑈(𝑃, 𝑓 ) ≤ 𝑀(𝑏-𝑎) implies ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎)." loading="lazy"></b>     <span class="c7"><i>→</i> explains <i>“</i><i>≤</i> <i>∫</i> <i>𝑥</i> <i>𝑐</i> <i>𝑓</i> <i>≤</i><i>”</i> in passage 7</span>
+     <span class="c7"><i>→</i> explains <i>“</i>Proposition 5.1.10<i>”</i> in </span>
+     <span class="c7">passage 4</span>
+
+
+  <span class="c2 b"> 4</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 185 <i>·</i> statement</span>
+
+<b class="p"><img src="images/passages/cb0818b6.png" width="1476" height="507" alt="Proposition 5.1.10. Let 𝑓 : [𝑎, 𝑏] → ℝ be a Riemann integrable function. Let 𝑚, 𝑀 ∈ ℝ be such that 𝑚 ≤ 𝑓 (𝑥) ≤ 𝑀 for all 𝑥 ∈ [𝑎, 𝑏]. Then 𝑚(𝑏 - 𝑎) ≤ ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎). A weaker form of this proposition is often useful: If 𝑓 (𝑥) ≤ 𝑀 for all 𝑥 ∈ [𝑎, 𝑏], then ∫ 𝑏 𝑎 𝑓 ≤ 𝑀(𝑏 - 𝑎)." loading="lazy"></b>     <span class="c7"><i>→</i> explains <i>“</i><i>≤</i> <i>∫</i> <i>𝑥</i> <i>𝑐</i> <i>𝑓</i> <i>≤</i><i>”</i> in passage 7</span>
+
+
+  <span class="c2 b"> 5</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 191 <i>·</i> statement</span>
+
+<b class="p"><img src="images/passages/19f497e3.png" width="1476" height="1560" alt="Lemma 5.2.1. Suppose 𝑎 &lt; 𝑏 &lt; 𝑐 and 𝑓 : [𝑎, 𝑐] → ℝ is a bounded function. Then ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 and ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . Proof. If we have partitions 𝑃1 = {𝑥0, 𝑥1, . . . , 𝑥𝑘} of [𝑎, 𝑏] and 𝑃2 = {𝑥𝑘, 𝑥𝑘+1, . . . , 𝑥𝑛} of [𝑏, 𝑐], then the set 𝑃 𝑃1 ∪ 𝑃2 = {𝑥0, 𝑥1, . . . , 𝑥𝑛} is a partition of [𝑎, 𝑐]. We find 𝐿(𝑃, 𝑓 ) = 𝑛∑ 𝑖=1 𝑚𝑖Δ𝑥𝑖 = 𝑘∑ 𝑖=1 𝑚𝑖Δ𝑥𝑖 + 𝑛∑ 𝑖=𝑘+1 𝑚𝑖Δ𝑥𝑖 = 𝐿(𝑃1, 𝑓 ) + 𝐿(𝑃2, 𝑓 ). When we take the supremum of the right-hand side over all 𝑃1 and 𝑃2, we are taking a supremum of the left-hand side over all partitions 𝑃 of [𝑎, 𝑐] that contain 𝑏. If 𝑄 is a partition of [𝑎, 𝑐] and 𝑃 = 𝑄 ∪ {𝑏}, then 𝑃 is a refinement of 𝑄 and so 𝐿(𝑄, 𝑓 ) ≤ 𝐿(𝑃, 𝑓 ). Therefore, taking a supremum only over the 𝑃 that contain 𝑏 is sufficient to find the supremumof 𝐿(𝑃, 𝑓 ) over all partitions 𝑃, see Exercise 1.1.9 . Finally, recall Exercise 1.2.9 to compute ∫ 𝑐 𝑎 𝑓 = sup { 𝐿(𝑃, 𝑓 ) : 𝑃 a partition of [𝑎, 𝑐] } = sup { 𝐿(𝑃, 𝑓 ) : 𝑃 a partition of [𝑎, 𝑐], 𝑏 ∈ 𝑃 } = sup { 𝐿(𝑃1, 𝑓 ) + 𝐿(𝑃2, 𝑓 ) : 𝑃1 a partition of [𝑎, 𝑏], 𝑃2 a partition of [𝑏, 𝑐] } = sup { 𝐿(𝑃1, 𝑓 ) : 𝑃1 a partition of [𝑎, 𝑏] } + sup { 𝐿(𝑃2, 𝑓 ) : 𝑃2 a partition of [𝑏, 𝑐] } = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . Similarly, for 𝑃, 𝑃1, and 𝑃2 as above, we obtain 𝑈(𝑃, 𝑓 ) = 𝑛∑ 𝑖=1 𝑀𝑖Δ𝑥𝑖 = 𝑘∑ 𝑖=1 𝑀𝑖Δ𝑥𝑖 + 𝑛∑ 𝑖=𝑘+1 𝑀𝑖Δ𝑥𝑖 = 𝑈(𝑃1, 𝑓 ) + 𝑈(𝑃2, 𝑓 )." loading="lazy"></b>     <span class="c7"><i>→</i> explains <i>“</i>The lemma<i>”</i> in passage 6</span>
+
+      <span class="c9"><i>○</i></span> <span class="c5">it also uses </span><span class="c7"><i>“</i><i>𝑃</i> is a refinement of </span>
+        <span class="c7"><i>𝑄</i><i>”</i></span><span class="c5">  not looked for yet              </span>
+
+  <span class="c2 b"> 6</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 192 <i>·</i> statement</span>
+
+<b class="p"><img src="images/passages/79694b87.png" width="1476" height="1521" alt="We wish to take the infimum on the right over all 𝑃1 and 𝑃2, and so we are taking the infimum over all partitions 𝑃 of [𝑎, 𝑐] that contain 𝑏. If 𝑄 is a partition of [𝑎, 𝑐] and 𝑃 = 𝑄 ∪ {𝑏}, then 𝑃 is a refinement of 𝑄 and so 𝑈(𝑄, 𝑓 ) ≥ 𝑈(𝑃, 𝑓 ). Therefore, taking an infimum only over the 𝑃 that contain 𝑏 is sufficient to find the infimum of 𝑈(𝑃, 𝑓 ) for all 𝑃. We obtain ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . □ Proposition 5.2.2. Let 𝑎 &lt; 𝑏 &lt; 𝑐. A function 𝑓 : [𝑎, 𝑐] → ℝ is Riemann integrable if and only if 𝑓 is Riemann integrable on [𝑎, 𝑏] and [𝑏, 𝑐]. If 𝑓 is Riemann integrable, then ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . Proof. Suppose 𝑓 ∈ R ( [𝑎, 𝑐] ) . Then it is bounded and ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 . The lemma gives ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 ≤ ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 = ∫ 𝑐 𝑎 𝑓 = ∫ 𝑐 𝑎 𝑓 . Thus the inequality is an equality: ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 = ∫ 𝑏 𝑎 𝑓 + ∫ 𝑐 𝑏 𝑓 . As we also know ∫ 𝑏 𝑎 𝑓 ≤ ∫ 𝑏 𝑎 𝑓 and ∫ 𝑐 𝑏 𝑓 ≤ ∫ 𝑐 𝑏 𝑓 , we conclude ∫ 𝑏 𝑎 𝑓 = ∫ 𝑏 𝑎 𝑓 and ∫ 𝑐 𝑏 𝑓 = ∫ 𝑐 𝑏 𝑓 . Thus 𝑓 is Riemann integrable on [𝑎, 𝑏] and [𝑏, 𝑐] and the desired formula holds." loading="lazy"></b>     <span class="c7"><i>→</i> explains <i>“</i><i>∫</i> <i>𝑥</i> <i>𝑎</i> <i>𝑓</i> - <i>∫</i> <i>𝑐</i> <i>𝑎</i> <i>𝑓</i><i>”</i> in </span>
+     <span class="c7">passage 7</span>
+
+
+  <span class="c2 b"> 7</span> <span class="c1 b">Basic Analysis I</span><span class="c5">   p. 202 <i>·</i> proof</span>
+
+<b class="p"><img src="images/passages/9474a3e5.png" width="1476" height="936" alt="Now suppose 𝑓 is continuous at 𝑐. Let 𝜖 &gt; 0 be given. Let 𝛿 &gt; 0 be such that for 𝑥 ∈ [𝑎, 𝑏], |𝑥 - 𝑐| &lt; 𝛿 implies 𝑓 (𝑥) - 𝑓 (𝑐) &lt; 𝜖. In particular, for such 𝑥, we have 𝑓 (𝑐) - 𝜖 &lt; 𝑓 (𝑥) &lt; 𝑓 (𝑐) + 𝜖. Thus if 𝑥 &gt; 𝑐, then Of course, if 𝑓 is continuous on [𝑎, 𝑏], then it is automatically Riemann integrable, 𝐹 is differentiable on all of [𝑎, 𝑏] and 𝐹 ′ (𝑥) = 𝑓 (𝑥) for all 𝑥 ∈ [𝑎, 𝑏]. ( 𝑓 (𝑐) - 𝜖 ) (𝑥 - 𝑐) ≤ ∫ 𝑥 𝑐 𝑓 ≤ ( 𝑓 (𝑐) + 𝜖 ) (𝑥 - 𝑐). When 𝑐 &gt; 𝑥, then the inequalities are reversed. Therefore, assuming 𝑥 ≠ 𝑐, we get 𝑓 (𝑐) - 𝜖 ≤ ∫ 𝑥 𝑐 𝑓 𝑥 - 𝑐 ≤ 𝑓 (𝑐) + 𝜖. 𝐹(𝑥) - 𝐹(𝑐) 𝑥 - 𝑐 = ∫ 𝑥 𝑎 𝑓 - ∫ 𝑐 𝑎 𝑓 𝑥 - 𝑐 = ∫ 𝑥 𝑐 𝑓 𝑥 - 𝑐 , As" loading="lazy"></b>
+
+  <span class="c5">Figure</span> <span class="c1 b">Basic Analysis I, p. 200</span></pre></div><pre class="foot">  <span class="c5">7 passages. 1 phrase is still open.</span>
+<span class="c6"><i>╭</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>╮</i></span>
+<span class="c6"><i>│</i></span>  <span class="c5">Ask in plain words, or type / for the </span>    <span class="c6"><i>│</i></span>
+<span class="c6"><i>╰</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>╯</i></span>
+  <span class="c2">^R</span><span class="c5"> my reasoning   </span><span class="c2">^P</span><span class="c5"> as graph   </span><span class="c2">^N</span><span class="c5"> new</span>
+  <span class="c2">^O</span><span class="c5"> searches</span>
+  <span class="c5">all sources <i>·</i> claude-sonnet-5-6 <i>·</i> </span><span class="c8"><i>●</i></span><span class="c5"> search</span>
+  <span class="c5"><i>·</i> </span><span class="c8"><i>●</i></span><span class="c5"> reranker</span></pre></div>
+<div class="scr" data-s="compute" data-w="wide" hidden><pre>
+  <span class="c5">Computed by SymPy</span> <span class="c6"><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i></span>
+ <span class="g2">                                                                                                      </span>
+ <span class="g2"> </span><span class="c5 g2">You wrote</span><span class="g2">  </span><span class="c10 g2">What is the area under e to the minus a x squared, over all x, when a is positive?</span><span class="g2">        </span>
+ <span class="g2">                                                                                                      </span>
+ <span class="g2"> </span><span class="c5 g2">Asked    </span><span class="g2">  </span><b class="o" style="--c:11;--r:4;--f:0;--v:4;--w:11"><img src="images/passages/4368a7c3.png" alt="\int\limits_{-\infty}^{\infty} e^{- a x^{2}}\, dx" loading="lazy"></b><span class="g2">           </span><span class="g2">                                                                               </span>
+ <span class="g2">            </span><span class="g2">           </span><span class="g2">                                                                               </span>
+ <span class="g2">            </span><span class="g2">           </span><span class="g2">                                                                               </span>
+ <span class="g2">            </span><span class="g2">           </span><span class="g2">                                                                               </span>
+ <span class="g2">            </span><span class="c5 g2">integrate(exp(-a*x**2), (x, -oo, oo)) where a positive                            </span><span class="g2">        </span>
+ <span class="g2">                                                                                                      </span>
+ <span class="g2"> </span><span class="c5 g2">Result   </span><span class="g2">  </span><b class="o" style="--c:4;--r:3;--f:0;--v:3;--w:4"><img src="images/passages/baae9b68.png" alt="\frac{\sqrt{\pi}}{\sqrt{a}}" loading="lazy"></b><span class="g2">    </span><span class="g2">                                                                                      </span>
+ <span class="g2">            </span><span class="g2">    </span><span class="g2">                                                                                      </span>
+ <span class="g2">            </span><span class="g2">    </span><span class="g2">                                                                                      </span>
+ <span class="g2">            </span><span class="c5 g2">The integral, added up, with 3 choices of numbers: both sides agree.              </span><span class="g2">        </span>
+ <span class="g2">                                                                                                      </span>
+
+
+
+
+
+
+<span class="c3"><i>╭</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>╮</i></span>
+<span class="c3"><i>│</i></span>  <span class="c11 g3">I</span><span class="c5">n words, in LaTeX, or as in integrate(exp(-x**2), (x, -oo, oo))</span>                                    <span class="c3"><i>│</i></span>
+<span class="c3"><i>╰</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>╯</i></span>
+  <span class="c2">Enter</span><span class="c5"> compute   </span><span class="c2">Esc</span><span class="c5"> done computing</span>
+  <span class="c5">all sources <i>·</i> claude-sonnet-5-6 <i>·</i> </span><span class="c8"><i>●</i></span><span class="c5"> search <i>·</i> </span><span class="c8"><i>●</i></span><span class="c5"> reranker</span></pre></div>
+<div class="scr" data-s="compute" data-w="mid" hidden><pre>
+  <span class="c5">Computed by SymPy</span> <span class="c6"><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i></span>
+ <span class="g2">                                                                      </span>
+ <span class="g2"> </span><span class="c5 g2">You wrote</span><span class="g2">  </span><span class="c10 g2">What is the area under e to the minus a x squared, over  </span><span class="g2"> </span>
+ <span class="g2">            </span><span class="c10 g2">all x, when a is positive?                               </span><span class="g2"> </span>
+ <span class="g2">                                                                      </span>
+ <span class="g2"> </span><span class="c5 g2">Asked    </span><span class="g2">  </span><b class="o" style="--c:11;--r:4;--f:0;--v:4;--w:11"><img src="images/passages/4368a7c3.png" alt="\int\limits_{-\infty}^{\infty} e^{- a x^{2}}\, dx" loading="lazy"></b><span class="g2">           </span><span class="g2">                                               </span>
+ <span class="g2">            </span><span class="g2">           </span><span class="g2">                                               </span>
+ <span class="g2">            </span><span class="g2">           </span><span class="g2">                                               </span>
+ <span class="g2">            </span><span class="g2">           </span><span class="g2">                                               </span>
+ <span class="g2">            </span><span class="c5 g2">integrate(exp(-a*x**2), (x, -oo, oo)) where a positive   </span><span class="g2"> </span>
+ <span class="g2">                                                                      </span>
+ <span class="g2"> </span><span class="c5 g2">Result   </span><span class="g2">  </span><b class="o" style="--c:4;--r:3;--f:0;--v:3;--w:4"><img src="images/passages/baae9b68.png" alt="\frac{\sqrt{\pi}}{\sqrt{a}}" loading="lazy"></b><span class="g2">    </span><span class="g2">                                                      </span>
+ <span class="g2">            </span><span class="g2">    </span><span class="g2">                                                      </span>
+ <span class="g2">            </span><span class="g2">    </span><span class="g2">                                                      </span>
+ <span class="g2">            </span><span class="c5 g2">The integral, added up, with 3 choices of numbers: both  </span><span class="g2"> </span>
+ <span class="g2">            </span><span class="c5 g2">sides agree.                                             </span><span class="g2"> </span>
+ <span class="g2">                                                                      </span>
+
+
+
+
+
+<span class="c3"><i>╭</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>╮</i></span>
+<span class="c3"><i>│</i></span>  <span class="c12 g4">I</span><span class="c5">n words, in LaTeX, or as in integrate(exp(-x**2), (x, -oo, oo))</span>    <span class="c3"><i>│</i></span>
+<span class="c3"><i>╰</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>╯</i></span>
+  <span class="c2">Enter</span><span class="c5"> compute   </span><span class="c2">Esc</span><span class="c5"> done computing</span>
+  <span class="c5">all sources <i>·</i> claude-sonnet-5-6 <i>·</i> </span><span class="c8"><i>●</i></span><span class="c5"> search <i>·</i> </span><span class="c8"><i>●</i></span><span class="c5"> reranker</span></pre></div>
+<div class="scr" data-s="compute" data-w="slim" hidden><pre>
+  <span class="c5">Computed by SymPy</span> <span class="c6"><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i></span>
+ <span class="g2">                                            </span>
+ <span class="g2"> </span><span class="c5 g2">You wrote</span><span class="g2">  </span><span class="c10 g2">What is the area under e to the</span><span class="g2"> </span>
+ <span class="g2">            </span><span class="c10 g2">minus a x squared, over all x, </span><span class="g2"> </span>
+ <span class="g2">            </span><span class="c10 g2">when a is positive?            </span><span class="g2"> </span>
+ <span class="g2">                                            </span>
+ <span class="g2"> </span><span class="c5 g2">Asked    </span><span class="g2">  </span><b class="o" style="--c:11;--r:4;--f:0;--v:4;--w:11"><img src="images/passages/4368a7c3.png" alt="\int\limits_{-\infty}^{\infty} e^{- a x^{2}}\, dx" loading="lazy"></b><span class="g2">           </span><span class="g2">                     </span>
+ <span class="g2">            </span><span class="g2">           </span><span class="g2">                     </span>
+ <span class="g2">            </span><span class="g2">           </span><span class="g2">                     </span>
+ <span class="g2">            </span><span class="g2">           </span><span class="g2">                     </span>
+ <span class="g2">            </span><span class="c5 g2">integrate(exp(-a*x**2), (x,    </span><span class="g2"> </span>
+ <span class="g2">            </span><span class="c5 g2">-oo, oo)) where a positive     </span><span class="g2"> </span>
+ <span class="g2">                                            </span>
+ <span class="g2"> </span><span class="c5 g2">Result   </span><span class="g2">  </span><b class="o" style="--c:4;--r:3;--f:0;--v:3;--w:4"><img src="images/passages/baae9b68.png" alt="\frac{\sqrt{\pi}}{\sqrt{a}}" loading="lazy"></b><span class="g2">    </span><span class="g2">                            </span>
+ <span class="g2">            </span><span class="g2">    </span><span class="g2">                            </span>
+ <span class="g2">            </span><span class="g2">    </span><span class="g2">                            </span>
+ <span class="g2">            </span><span class="c5 g2">The integral, added up, with 3 </span><span class="g2"> </span>
+ <span class="g2">            </span><span class="c5 g2">choices of numbers: both sides </span><span class="g2"> </span>
+ <span class="g2">            </span><span class="c5 g2">agree.                         </span><span class="g2"> </span>
+ <span class="g2">                                            </span>
+
+
+
+
+
+
+
+
+
+<span class="c3"><i>╭</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>╮</i></span>
+<span class="c3"><i>│</i></span>  <span class="c13 g5">I</span><span class="c5">n words, in LaTeX, or as in </span>             <span class="c3"><i>│</i></span>
+<span class="c3"><i>╰</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>╯</i></span>
+  <span class="c2">Enter</span><span class="c5"> compute   </span><span class="c2">Esc</span><span class="c5"> done computing</span>
+  <span class="c5">all sources <i>·</i> claude-sonnet-5-6 <i>·</i> </span><span class="c8"><i>●</i></span><span class="c5"> search</span>
+  <span class="c5"><i>·</i> </span><span class="c8"><i>●</i></span><span class="c5"> reranker</span></pre></div>
+<div class="scr" data-s="commands" data-w="wide" hidden><pre>
+ <span class="g2"> </span><span class="c1 g2 b">Why does the derivative of the integral give back the function?</span><span class="c5 g2">  2026-12-24</span><span class="g2">                          </span>
+
+
+<span class="c6"><i>╭</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>╮</i></span>
+<span class="c6"><i>│</i></span> <span class="c1 b">Commands</span>                                                                                             <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1 g1">/new       </span><span class="c5 g1">leave this search and start another</span><span class="g1">                                                     </span><span class="g6"> </span> <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/searches  </span><span class="c5">open an earlier search</span>                                                                  <span class="g6"> </span> <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/open      </span><span class="c5">see what is still open in all your searches</span>                                             <span class="g6"> </span> <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/library   </span><span class="c5">choose what is searched, or make a library</span>                                              <span class="g6"> </span> <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/reason    </span><span class="c5">write your own reasoning, and see your sources beside it</span>                                <span class="g6"> </span> <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/compute   </span><span class="c5">integrals, equations and more, in words, LaTeX or as an expression</span>                      <span class="g6"> </span> <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/path      </span><span class="c5">show the passages in reading order</span>                                                      <span class="g6"> </span> <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/graph     </span><span class="c5">show what each passage rests on</span>                                                         <span class="g6"> </span> <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/model     </span><span class="c5">choose the model that selects the passages</span>                                              <span class="g6"> </span> <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/models    </span><span class="c5">see and change every model, and where it runs</span>                                           <span class="c12 g6"><i>▅</i></span> <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/sources   </span><span class="c5">see, open, add or remove books and files</span>                                                  <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/add       </span><span class="c5">read files or a folder</span>                                                                    <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/known     </span><span class="c5">see what you noted as known, and take it back</span>                                             <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/status    </span><span class="c5">what is ready, and what the last work did</span>                                                 <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c5">21 <i>·</i> Enter chooses <i>·</i> Escape closes</span>                                                                   <span class="c6"><i>│</i></span>
+<span class="c6"><i>╰</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>╯</i></span>
+
+  <span class="c5">Your searches. Enter opens one.</span>
+<span class="c3"><i>╭</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>╮</i></span>
+<span class="c3"><i>│</i></span>  <span class="c1">/</span><span class="g5"> </span>                                                                                                  <span class="c3"><i>│</i></span>
+<span class="c3"><i>╰</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>╯</i></span>
+  <span class="c5">all sources <i>·</i> claude-sonnet-5-6 <i>·</i> </span><span class="c8"><i>●</i></span><span class="c5"> search <i>·</i> </span><span class="c8"><i>●</i></span><span class="c5"> reranker</span></pre></div>
+<div class="scr" data-s="commands" data-w="mid" hidden><pre>
+ <span class="g2"> </span><span class="c1 g2 b">Why does the derivative of the integral give back the function?</span><span class="g2">  </span><span class="g2">    </span>
+ <span class="g2"> </span><span class="c5 g2">2026-12-24</span><span class="g2">                                                           </span>
+
+<span class="c6"><i>╭</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>╮</i></span>
+<span class="c6"><i>│</i></span> <span class="c1 b">Commands</span>                                                             <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1 g1">/new       </span><span class="c5 g1">leave this search and start another</span><span class="g1">                     </span><span class="g6"> </span> <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/searches  </span><span class="c5">open an earlier search</span>                                  <span class="g6"> </span> <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/open      </span><span class="c5">see what is still open in all your searches</span>             <span class="g6"> </span> <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/library   </span><span class="c5">choose what is searched, or make a library</span>              <span class="g6"> </span> <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/reason    </span><span class="c5">write your own reasoning, and see your sources beside it</span><span class="g6"> </span> <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/compute   </span><span class="c5">integrals, equations and more, in words, LaTeX or as an<i>…</i></span><span class="g6"> </span> <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/path      </span><span class="c5">show the passages in reading order</span>                      <span class="g6"> </span> <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/graph     </span><span class="c5">show what each passage rests on</span>                         <span class="g6"> </span> <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/model     </span><span class="c5">choose the model that selects the passages</span>              <span class="g6"> </span> <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/models    </span><span class="c5">see and change every model, and where it runs</span>           <span class="c12 g6"><i>▅</i></span> <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/sources   </span><span class="c5">see, open, add or remove books and files</span>                  <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/add       </span><span class="c5">read files or a folder</span>                                    <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/known     </span><span class="c5">see what you noted as known, and take it back</span>             <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/status    </span><span class="c5">what is ready, and what the last work did</span>                 <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c5">21 <i>·</i> Enter chooses <i>·</i> Escape closes</span>                                   <span class="c6"><i>│</i></span>
+<span class="c6"><i>╰</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>╯</i></span>
+
+  <span class="c5">Your searches. Enter opens one.</span>
+<span class="c3"><i>╭</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>╮</i></span>
+<span class="c3"><i>│</i></span>  <span class="c1">/</span><span class="g5"> </span>                                                                  <span class="c3"><i>│</i></span>
+<span class="c3"><i>╰</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>╯</i></span>
+  <span class="c5">all sources <i>·</i> claude-sonnet-5-6 <i>·</i> </span><span class="c8"><i>●</i></span><span class="c5"> search <i>·</i> </span><span class="c8"><i>●</i></span><span class="c5"> reranker</span></pre></div>
+<div class="scr" data-s="commands" data-w="slim" hidden><pre>
+ <span class="g2"> </span><span class="c1 g2 b">Why does the derivative of the integral </span><span class="g2">   </span>
+ <span class="g2"> </span><span class="c1 g2 b">give back the function?</span><span class="c5 g2">  2026-12-24</span><span class="g2">        </span>
+
+
+
+
+
+
+<span class="c6"><i>╭</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>╮</i></span>
+<span class="c6"><i>│</i></span> <span class="c1 b">Commands</span>                                   <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1 g1">/new       </span><span class="c5 g1">leave this search and start a<i>…</i></span><span class="g6"> </span> <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/searches  </span><span class="c5">open an earlier search</span>        <span class="g6"> </span> <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/open      </span><span class="c5">see what is still open in all<i>…</i></span><span class="g6"> </span> <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/library   </span><span class="c5">choose what is searched, or m<i>…</i></span><span class="g6"> </span> <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/reason    </span><span class="c5">write your own reasoning, and<i>…</i></span><span class="g6"> </span> <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/compute   </span><span class="c5">integrals, equations and more<i>…</i></span><span class="g6"> </span> <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/path      </span><span class="c5">show the passages in reading <i>…</i></span><span class="g6"> </span> <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/graph     </span><span class="c5">show what each passage rests <i>…</i></span><span class="g6"> </span> <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/model     </span><span class="c5">choose the model that selects<i>…</i></span><span class="g6"> </span> <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/models    </span><span class="c5">see and change every model, a<i>…</i></span><span class="g6"> </span> <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/sources   </span><span class="c5">see, open, add or remove book<i>…</i></span><span class="g6"> </span> <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/add       </span><span class="c5">read files or a folder</span>        <span class="g6"> </span> <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/known     </span><span class="c5">see what you noted as known, <i>…</i></span><span class="c12 g6"><i>▆</i></span> <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/status    </span><span class="c5">what is ready, and what the l<i>…</i></span>  <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/theme     </span><span class="c5">change the colours of the scr<i>…</i></span>  <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c1">/settings  </span><span class="c5">see and change every setting</span>    <span class="c6"><i>│</i></span>
+<span class="c6"><i>│</i></span> <span class="c5">21 <i>·</i> Enter chooses <i>·</i> Escape closes</span>         <span class="c6"><i>│</i></span>
+<span class="c6"><i>╰</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>╯</i></span>
+
+  <span class="c5">Your searches. Enter opens one.</span>
+<span class="c3"><i>╭</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>╮</i></span>
+<span class="c3"><i>│</i></span>  <span class="c1">/</span><span class="g4"> </span>                                        <span class="c3"><i>│</i></span>
+<span class="c3"><i>╰</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>─</i><i>╯</i></span>
+  <span class="c5">all sources <i>·</i> claude-sonnet-5-6 <i>·</i> </span><span class="c8"><i>●</i></span><span class="c5"> search</span>
+  <span class="c5"><i>·</i> </span><span class="c8"><i>●</i></span><span class="c5"> reranker</span></pre></div>
+</div>
+<p class="note">Real screens of the app, as Ghostty and kitty show them. The question of the search was “Why does the derivative of the integral give back the function?” The passages are from <a href="https://www.jirka.org/ra/">Basic Analysis I</a> by Jiří Lebl, version 6.3, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. The app cut them out and recoloured them, and these pictures are under the same license. On a phone, this page shows them larger than the app does.</p>
+</div>
+</div>
+
+<section class="flip">
+<div class="wrap">
+<h2>A model picks the passages. Nothing it writes about them is shown.</h2>
+<ul>
+<li><h3>You read the source</h3><p>There is no answer, no summary and no explanation. The reasoning stays with you.</p></li>
+<li><h3>Every quote is checked</h3><p>Code finds each one again in its source, letter for letter. What is not there is thrown away.</p></li>
+<li><h3>Gaps stay visible</h3><p>A phrase that no passage explains stays in the graph, marked as not found. So you see where your sources end.</p></li>
+</ul>
+</div>
+</section>
+
+<section id="how">
+<div class="wrap">
+<h2>It searches backwards from the question</h2>
+<div class="how">
+<div class="pic" role="img" aria-label="A graph of the search above. The question rests on passages 1 and 7. Passage 7 rests on 3, 4 and 6, passage 4 on 3, passage 3 on 2, and passage 6 on 5. Passage 5 uses a phrase that was not looked for yet.">
+<b class="q" style="left:50.0%;top:10.9%">?</b>
+<b style="left:20.7%;top:29.3%">1</b>
+<b style="left:62.0%;top:31.5%">7</b>
+<b style="left:32.6%;top:52.2%">4</b>
+<b style="left:56.5%;top:64.1%">3</b>
+<b style="left:84.8%;top:52.2%">6</b>
+<b style="left:47.8%;top:87.0%">2</b>
+<b style="left:84.8%;top:72.8%">5</b>
+<span style="left:58%;top:88%">1 phrase,<br>still open</span>
+<span style="left:3%;top:9%">read from 1<br>up to the question</span>
+</div>
+<ol class="steps">
+<li><h3>It finds passages near the question</h3><p class="soft">In English and in German, whichever of the two you ask in.</p></li>
+<li><h3>The model chooses those that the question turns on</h3><p class="soft">A second look judges each choice. In the search above they are passages 1 and 7, the theorem and its proof.</p></li>
+<li><h3>It takes the phrases they use without giving them</h3><p class="soft">The proof in passage 7 puts bounds on an integral. So it looks up passages 3 and 4, which give those bounds.</p></li>
+<li><h3>You read the path from 1 to 7</h3><p class="soft">What a passage rests on always comes before it. A question takes at most 8 calls to the model.</p></li>
+</ol>
+</div>
+</div>
+</section>
+
+<section>
+<div class="wrap rule">
+<h2>Made for studying</h2>
+<div class="facts">
+<div><h3>Keep asking</h3><p class="soft">Type on a passage to ask about it. A question can go on from what you see, so “why?” is enough. Everything you find is kept.</p></div>
+<div><h3>Test your own reasoning</h3><p class="soft">Write down what you think, and each claim gets the passage that speaks to it. The app does not tell you whether you are right.</p></div>
+<div><h3>Read the original</h3><p class="soft">Enter opens the page of a PDF, or the line of any other file in your editor. In Ghostty and kitty, PDF passages appear as printed, with their formulas.</p></div>
+<div><h3>Search one course at a time</h3><p class="soft">A library is a choice of your sources, for a course, an exam or a topic.</p></div>
+<div><h3>Compute</h3><p class="soft">Ask for an integral, an equation or a matrix in plain words, in LaTeX or as an expression. You see how it was understood before SymPy computes it.</p></div>
+<div><h3>Bring most of your shelf</h3><p class="soft">It reads PDF files, also scanned ones, Office files, web pages, e-books, Markdown, LaTeX and code, and even a whole Wikipedia. Your files stay where they are and are never changed.</p></div>
+</div>
+</div>
+</section>
+
+<section id="keys">
+<div class="wrap rule">
+<h2>The keys you will use most</h2>
+<dl class="keys">
+<div><dt>Enter</dt><dd>asks, or opens the source of a passage</dd></div>
+<div><dt>Ctrl+P</dt><dd>turns between path and graph</dd></div>
+<div><dt>Right, Left</dt><dd>opens and closes a passage in the graph</dd></div>
+<div><dt>Ctrl+R</dt><dd>writes your own reasoning</dd></div>
+<div><dt>Any letter</dt><dd>starts a question about the chosen passage</dd></div>
+<div><dt>Ctrl+K</dt><dd>notes a passage as known</dd></div>
+<div><dt>Ctrl+N</dt><dd>starts a new search</dd></div>
+<div><dt>Ctrl+O</dt><dd>lists your searches</dd></div>
+<div><dt>Escape</dt><dd>stops the search and keeps what was found</dd></div>
+<div><dt>/</dt><dd>opens the commands</dd></div>
+</dl>
+</div>
+</section>
+
+<section class="flip">
+<div class="wrap">
+<h2>Know what leaves your computer</h2>
+<ul>
+<li><h3>The small models can run on your computer</h3><p>They find passages and put them in order. They can also run on another computer over ssh, or at an address you give.</p></li>
+<li><h3>You choose the model that reads</h3><p>There is no default. It can use an API key or a plan that you already have, such as ChatGPT.</p></li>
+<li><h3>Its provider gets the passages near your question</h3><p>So <code>.env</code> files, key files and notes with a word like “password” in their name are left out. This looks at names, not for passwords inside other files.</p></li>
+</ul>
+</div>
+</section>
+
+<section id="install">
+<div class="wrap">
+<h2>Install</h2>
+<ol class="set">
+<li><div><h3>Install the app</h3><p class="soft">You need <a href="https://docs.astral.sh/uv/">uv</a>, git and a terminal. Ghostty and kitty show formulas as printed.</p></div>
+<div class="code"><pre>uv tool install git+https://github.com/lprsrts/epistegraph</pre><button type="button">Copy</button></div></li>
+<li><div><h3>Get the small models</h3><p class="soft">The last line is for PDF, Office, web and e-book files, and takes about 2 GB.</p></div>
+<div class="code"><pre>epistegraph models use search here
+epistegraph models use rerank here
+epistegraph models install pdf</pre><button type="button">Copy</button></div></li>
+<li><div><h3>Choose the model that reads</h3><p class="soft">These lines use your ChatGPT plan. Put the name of a model in place of MODEL. For an API key, write <code>openai</code>, <code>anthropic</code> or <code>google</code> in place of <code>openai-chatgpt</code>. With Claude Code on your computer you can also set <code>claude-agent:MODEL</code>, without the first line.</p></div>
+<div class="code"><pre>epistegraph login openai-chatgpt
+epistegraph set read_model openai-chatgpt:MODEL</pre><button type="button">Copy</button></div></li>
+<li><div><h3>Add your sources and open the screen</h3><p class="soft">Name files or whole folders.</p></div>
+<div class="code"><pre>epistegraph add ~/books/*.pdf ~/dev/project
+epistegraph tui</pre><button type="button">Copy</button></div></li>
+</ol>
+</div>
+</section>
+
+<section>
+<div class="wrap rule">
+<h2>What it cannot do</h2>
+<ul class="limits">
+<li>The model can choose a wrong passage or miss one that is there. Two searches for the same question can differ.</li>
+<li>It looks for phrases in English and German only.</li>
+<li>Audio, video and notebooks are not read yet.</li>
+<li>Displayed formulas in scans are left out, unless you ask for them. That takes more than a minute a page.</li>
+<li>It is used on macOS. On Linux it has read and searched a Wikipedia, but the screen was not used there yet. It is written for Windows too, but was not run there.</li>
+</ul>
+</div>
+</section>
+</main>
+
+<footer>
+<div class="name" role="img" aria-label="epistegraph"></div>
+<p class="soft">Your sources, in the order to read them. Free and open source, under the MIT license.</p>
+<p class="soft links"><a href="https://github.com/lprsrts/epistegraph">Code</a><a href="https://github.com/lprsrts/epistegraph/wiki">Wiki</a><a href="https://github.com/lprsrts/epistegraph/issues">Report a problem</a></p>
+</footer>
+
+<script>
+{
+const about = {
+  graph: 'The graph runs from your question down to what it rests on. Open a passage to see the phrases it uses, and the passages that give them.',
+  path: 'The path is the same search as a reading list, from the foundations up to your question. Scroll through all seven passages, printed as in the book.',
+  reason: 'Write your own reasoning, and your sources stand beside it. This one says that it works for every integrable function. The theorem beside it asks for more: the function must be continuous at that point.',
+  compute: 'Ask in plain words. The model only writes the expression, and you agree to it or change it. Then SymPy computes it, and the result is tested.',
+  commands: 'Type / for the commands. The closest one stays on top even when you mistype it.',
+};
+const tabs = [...document.querySelectorAll('[role=tab]')];
+const show = tab => {
+  const name = tab.id.slice(2);
+  for (const some of tabs) {
+    some.setAttribute('aria-selected', some === tab);
+    some.tabIndex = some === tab ? 0 : -1;
+  }
+  for (const pre of document.querySelectorAll('.term .scr')) pre.hidden = pre.dataset.s !== name;
+  document.getElementById('term').setAttribute('aria-labelledby', tab.id);
+  document.getElementById('about').textContent = about[name];
+};
+tabs.forEach((tab, i) => {
+  tab.addEventListener('click', () => show(tab));
+  tab.addEventListener('keydown', event => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const next = tabs[(i + step + tabs.length) % tabs.length];
+    next.focus();
+    show(next);
+  });
+});
+for (const button of document.querySelectorAll('.code button')) {
+  button.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(button.previousElementSibling.textContent);
+      button.textContent = 'Copied';
+    } catch {
+      getSelection().selectAllChildren(button.previousElementSibling);
+      button.textContent = 'Selected';
+    }
+    setTimeout(() => { button.textContent = 'Copy'; }, 1600);
+  });
+}
+}
+</script>
+</body>
+</html>
