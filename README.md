@@ -18,3 +18,10 @@ A push to `main` puts the page on Cloudflare with `.github/workflows/deploy.yml`
 ## The passages
 
 The pictures in `images/passages`, and the text of the same passages in `index.html`, are from [Basic Analysis I](https://www.jirka.org/ra/) by Jiří Lebl, version 6.3. They were cut out and recoloured. They are under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), like the book.
+
+The examples show passages of other sources:
+
+- [Simple English Wikipedia](https://simple.wikipedia.org), under CC BY-SA 4.0. Each passage links its article.
+- [The Rust Programming Language](https://github.com/rust-lang/book) by Steve Klabnik and Carol Nichols, under MIT or Apache 2.0.
+- *A Dynamical Theory of the Electromagnetic Field* by James Clerk Maxwell, 1865, in the public domain. The pictures were cut out of a scan and recoloured.
+- The code of [Epistegraph](https://github.com/lprsrts/epistegraph), under MIT.

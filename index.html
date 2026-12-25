@@ -121,9 +121,35 @@ footer p{text-align:center;padding-inline:16px}
 .links{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 28px;padding-block:8px 40px}
 .links a{display:inline-flex;align-items:center;min-height:44px}
 
+/* examples */
+.lead{max-width:62ch;margin-top:14px;font-size:clamp(17px,1.5vw,20px)}
+.ask{display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr);gap:clamp(24px,4vw,64px);align-items:start;margin-top:clamp(24px,3vw,44px)}
+.qs{display:grid;gap:10px;position:sticky;top:20px}
+.qs button{display:grid;gap:4px;padding:14px 18px;border:2px solid var(--line);border-radius:16px;background:none;color:inherit;font:400 15px/1.3 "Familjen Grotesk",system-ui,sans-serif;text-align:left;cursor:pointer}
+.qs b{font-size:19px;font-weight:600;line-height:1.25}
+.qs span{opacity:.75}
+.qs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.found h3{margin-top:6px;font-size:clamp(24px,2.4vw,32px);letter-spacing:-.01em}
+.found[hidden]{display:none}
+.found ol{list-style:none;counter-reset:p;margin:24px 0 18px;padding:0}
+.found li{counter-increment:p;position:relative;padding:0 0 30px 54px}
+.found li::before{content:counter(p);position:absolute;left:0;top:-3px;width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--bg);font-weight:600;line-height:34px;text-align:center}
+.found li:not(:last-child)::after{content:"";position:absolute;left:16px;top:31px;bottom:3px;width:2px;background:var(--line)}
+.found li:last-child{padding-bottom:0}
+.found h4{margin:0 0 6px;font-size:17px;font-weight:600;line-height:28px}
+.found h4 span{font-weight:400;color:var(--soft)}
+.found img{display:block;width:100%;height:auto;filter:var(--print)}
+.cut{position:relative}
+.cut i{position:absolute;background:#ffd60a;mix-blend-mode:multiply}
+.found pre{padding:14px 16px;border-radius:12px;background:light-dark(#f3f3f3,#161616);font:13px/1.55 Menlo,ui-monospace,Consolas,monospace;overflow-x:auto}
+.found mark{background:#ffd60a;color:#000;padding:.08em .1em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.why{margin-top:8px;font-size:15px;font-weight:500}
+.why::before{content:"→ "}
+/* /examples */
 @media(max-width:860px){
-.intro,.flip .wrap,.how,.set>li{grid-template-columns:minmax(0,1fr)}
+.intro,.flip .wrap,.how,.ask,.set>li{grid-template-columns:minmax(0,1fr)}
 .intro{align-items:start}
+.qs{position:static}
 }
 @media(max-width:600px){
 .sky{height:78vw;background-image:var(--esky)}
@@ -139,18 +165,133 @@ nav a.x{display:none}
 </head>
 <body>
 <header>
-<nav class="wrap" aria-label="Main"><b>Epistegraph</b><div><a href="#screen">The app</a><a class="x" href="#how">How it searches</a><a class="x" href="#keys">Keys</a><a href="#install">Install</a><a href="https://github.com/lprsrts/epistegraph">GitHub</a></div></nav>
+<nav class="wrap" aria-label="Main"><b>Epistegraph</b><div><a href="#examples">Examples</a><a class="x" href="#screen">The app</a><a class="x" href="#how">How it searches</a><a class="x" href="#keys">Keys</a><a href="#install">Install</a><a href="https://github.com/lprsrts/epistegraph">GitHub</a></div></nav>
 <div class="sky" role="img" aria-label="The name epistegraph, written in the nodes and links of a wide graph"></div>
 <div class="wrap intro">
 <h1>Find the passages your question rests on</h1>
 <div>
 <p>Epistegraph is a terminal app for studying from your own books, papers, notes and code. Ask a question, and it finds the passages that settle it and puts them in the order in which they build on each other.</p>
-<p class="go"><a href="#install">Install it</a><a href="#screen">See the screen</a></p>
+<p class="go"><a href="#install">Install it</a><a href="#examples">See examples</a></p>
 </div>
 </div>
 </header>
 
 <main>
+<!-- examples -->
+<section id="examples">
+<div class="wrap">
+<h2>Ask your own shelf</h2>
+<p class="lead">Four real searches. You get passages, in the order to read them, and no answer written by a model. The part that matters is marked.</p>
+<div class="ask">
+<div class="qs" role="tablist" aria-label="Example questions" aria-orientation="vertical">
+<button role="tab" id="q-sky" aria-controls="e-sky" aria-selected="true"><b>Why is the sky blue, but sunsets are red?</b><span>Simple English Wikipedia</span></button>
+<button role="tab" id="q-light" aria-controls="e-light" aria-selected="false" tabindex="-1"><b>How did Maxwell conclude that light is an electromagnetic wave?</b><span>A paper from 1865</span></button>
+<button role="tab" id="q-rust" aria-controls="e-rust" aria-selected="false" tabindex="-1"><b>Why can’t I use a variable after I give it to a function?</b><span>A programming book</span></button>
+<button role="tab" id="q-code" aria-controls="e-code" aria-selected="false" tabindex="-1"><b>How does it notice that a file was moved and not deleted?</b><span>A folder of code</span></button>
+</div>
+<div class="res">
+<div class="found" id="e-sky" role="tabpanel" aria-labelledby="q-sky">
+<p class="soft">Searched in 1.4 million paragraphs of <a href="https://simple.wikipedia.org">Simple English Wikipedia</a></p>
+<h3>Why is the sky blue, but sunsets are red?</h3>
+<ol>
+<li><h4><a href="https://simple.wikipedia.org/wiki/Rayleigh_scattering">Rayleigh scattering</a></h4><p><mark>Rayleigh scattering is the way that light scatters when it hits a very small object. This theory is valid if the wavelength of the light is much bigger than the object.</mark> It is named after Lord Rayleigh but was also the work of Raman and Krishnan as it is part of the Raman scattering theory.</p><p class="why">explains “Rayleigh scattering” in passage 2</p></li>
+<li><h4><a href="https://simple.wikipedia.org/wiki/Sky">Sky</a></h4><p><mark>Rayleigh scattering defines the amount of scattering of light rays. Blue light scatters much more than red, which is why the sky appears blue on a clear day.</mark> Depending on the time of day, the sky may appear different colors. At sunrise or sunset, the sky may appear red, orange and other colors depending on how low the sun is and how close it is to night.</p><p class="why">explains “the shorter wavelengths, like blue and violet, get scattered” in passage 3</p></li>
+<li><h4><a href="https://simple.wikipedia.org/wiki/Sun">Sun</a></h4><p>The Sun is a type of star called a G-type main-sequence star, sometimes nicknamed a yellow dwarf, even though its light is actually white, not yellow. It looks yellow because of the atmosphere. <mark>Sunlight is made up of all the colors, red, orange, yellow, green, blue, indigo, and violet. When sunlight passes through Earth's atmosphere, the shorter wavelengths, like blue and violet, get scattered in all directions. That is also why the sky looks blue. The longer wavelengths, like yellow and red, do not scatter as much, so they reach our eyes more directly.</mark> That is why the Sun looks yellow when it is seen from the ground. But if the Sun is seen from space, where there is no atmosphere, it would look white, which is its real color.</p></li>
+<li><h4><a href="https://simple.wikipedia.org/wiki/Tyndall_effect">Tyndall effect</a></h4><p>Before discovering the Tyndall Effect, John Tyndall worked on the absorption and release of heat with particles as small as molecules. In one of his experiments in the 1860s, he set up a glass tube and shone a white light through one end. Then, visible smoke was gradually added into the tube. He noticed that the light looked blue from the side of the tube but looked red from the far side. This was because the blue light scattered off of particles more easily because of its short wavelength. <mark>He thought the same thing happened in the sky, which is why it looks blue during daytime and red at sunrise and sunset, because at those times, the light passes through more atmosphere because of the sun's angle.</mark></p></li>
+</ol>
+<p class="soft">Not looked for yet: “Rayleigh scattering” in passage 1.</p>
+</div>
+<div class="found" id="e-light" role="tabpanel" aria-labelledby="q-light">
+<p class="soft">Searched in <cite>A Dynamical Theory of the Electromagnetic Field</cite> by James Clerk Maxwell, a scan of 54 pages</p>
+<h3>How did Maxwell conclude that light is an electromagnetic wave?</h3>
+<ol>
+<li><h4>Page 24 <span>of the PDF</span></h4><div class="cut"><img src="images/passages/8bd2f61d.png" width="1400" height="348" alt="Equations of Magnetic Force (B): μα = dH/dy − dG/dz, μβ = dF/dz − dH/dx, μγ = dG/dx − dF/dy." loading="lazy"><i style="left:31.43%;top:1.15%;width:37.14%;height:89.08%"></i></div><p class="why">explains “equations of Magnetic Force (B)” in passage 2</p></li>
+<li><h4>Page 39 <span>of the PDF</span></h4><div class="cut"><img src="images/passages/9a77e7c6.png" width="1400" height="699" alt="(92) Let us suppose that a plane wave whose direction cosines are l, m, n is propagated through the field with a velocity V. Then all the electromagnetic functions will be functions of w = lx + my + nz − Vt. The equations of Magnetic Force (B), p. 482, will become μα = m dH/dw − n dG/dw, μβ = n dF/dw − l dH/dw, μγ = l dG/dw − m dF/dw. If we multiply these equations respectively by l, m, n, and add, we find lμα + mμβ + nμγ = 0, which shows that the direction of the magnetization must be in the plane of the wave. (93) If we combine the equations of Magnetic Force (B) with those of Electric Currents (C), and put for brevity" loading="lazy"><i style="left:3.57%;top:0.86%;width:93.71%;height:5.72%"></i><i style="left:0.86%;top:7.01%;width:46.14%;height:5.72%"></i></div></li>
+<li><h4>Page 33 <span>of the PDF</span></h4><div class="cut"><img src="images/passages/d9c561de.png" width="1400" height="302" alt="Let the relation of the two systems be such that one electromagnetic unit of electricity contains v electrostatic units; whence k, the coefficient of “electric elasticity” in the medium in which the experiments are made, i.e. common air, is related to v, the number of electrostatic units in one electromagnetic unit, by the equation k = 4πv². (46)" loading="lazy"><i style="left:11.43%;top:54.97%;width:76.86%;height:11.26%"></i><i style="left:0.71%;top:67.88%;width:87.57%;height:10.93%"></i><i style="left:0.71%;top:81.46%;width:21.29%;height:11.26%"></i></div></li>
+<li><h4>Page 41 <span>of the PDF</span></h4><div class="cut"><img src="images/passages/cda7edc1.png" width="1400" height="382" alt="(96) The only medium in which experiments have been made to determine the value of k is air, in which μ = 1, and therefore, by equation (46), V = v. (72) By the electromagnetic experiments of MM. Weber and Kohlrausch, v = 310,740,000 metres per second is the number of electrostatic units in one electromagnetic unit of electricity, and this, according to our result, should be equal to the velocity of light in air or vacuum." loading="lazy"><i style="left:30.29%;top:60.73%;width:39.29%;height:9.16%"></i><i style="left:0.43%;top:77.23%;width:99.14%;height:10.21%"></i><i style="left:0.43%;top:89.01%;width:91.71%;height:10.47%"></i></div></li>
+<li><h4>Page 43 <span>of the PDF</span></h4><div class="cut"><img src="images/passages/e96ffa43.png" width="1400" height="231" alt="Hence electromagnetic science leads to exactly the same conclusions as optical science with respect to the direction of the disturbances which can be propagated through the field; both affirm the propagation of transverse vibrations, and both give the same velocity of propagation. On the other hand, both sciences are at a loss when called on to affirm or deny the existence of normal vibrations." loading="lazy"><i style="left:7.29%;top:40.69%;width:92.00%;height:17.32%"></i><i style="left:0.71%;top:59.74%;width:17.00%;height:17.32%"></i></div></li>
+<li><h4>Page 8 <span>of the PDF</span></h4><div class="cut"><img src="images/passages/7c245caf.png" width="1400" height="487" alt="This velocity is so nearly that of light, that it seems we have strong reason to conclude that light itself (including radiant heat, and other radiations if any) is an electromagnetic disturbance in the form of waves propagated through the electromagnetic field according to electromagnetic laws. If so, the agreement between the elasticity of the medium as calculated from the rapid alternations of luminous vibrations, and as found by the slow processes of electrical experiments, shows how perfect and regular the elastic properties of the medium must be when not encumbered with any matter denser than air. If the same character of the elasticity is retained in dense transparent bodies, it appears that the square of the index of refraction is equal to the product of the specific dielectric capacity and the specific magnetic capacity. Conducting media are shown to absorb such radiations rapidly, and therefore to be generally opaque." loading="lazy"><i style="left:3.86%;top:0.82%;width:95.57%;height:8.62%"></i><i style="left:1.00%;top:9.86%;width:98.43%;height:8.62%"></i><i style="left:1.00%;top:18.89%;width:26.14%;height:8.42%"></i></div></li>
+</ol>
+<p class="soft">Without a passage: “by equation (46), V = v” and “velocity of light in air or vacuum” in passage 4.</p>
+</div>
+<div class="found" id="e-rust" role="tabpanel" aria-labelledby="q-rust">
+<p class="soft">Searched in <cite>The Rust Programming Language</cite> by Steve Klabnik and Carol Nichols, 554 pages</p>
+<h3>Why can’t I use a variable after I give it to a function?</h3>
+<ol>
+<li><h4>Page 96 <span>of the PDF</span></h4><p>The semantics for passing a value to a function are similar to those for assigning a value to a variable. <mark>Passing a variable to a function will move or copy, just as assignment does.</mark> Listing 4-3 has an example with some annotations showing where variables go into and out of scope.</p></li>
+<li><h4>Page 95 <span>of the PDF</span></h4><p>The reason is that <mark>types such as integers that have a known size at compile time are stored entirely on the stack, so copies of the actual values are quick to make. That means there's no reason we would want to prevent x from being valid after we create the variable y.</mark> In other words, there's no difference between deep and shallow copying here, so calling clone wouldn't do anything different from the usual shallow copying and we can leave it out.</p><p class="why">explains “stored on the stack” in passage 4</p></li>
+<li><h4>Page 88 <span>of the PDF</span></h4><p>The stack is fast because of the way it accesses the data: it never has to search for a place to put new data or a place to get data from because that place is always the top. Another property that makes the stack fast is that <mark>all data on the stack must take up a known, fixed size.</mark></p><p class="why">explains “stored on the stack” in passage 4</p></li>
+<li><h4>Page 95 <span>of the PDF</span></h4><p><mark>Rust has a special annotation called the Copy trait that we can place on types like integers that are stored on the stack (we'll talk more about traits in Chapter 10). If a type has the Copy trait, an older variable is still usable after assignment.</mark> Rust won't let us annotate a type with the Copy trait if the type, or any of its parts, has implemented the Drop trait. If the type needs something special to happen when the value goes out of scope and we add the Copy annotation to that type, we'll get a compile-time error. To learn about how to add the Copy annotation to your type, see Appendix C.</p><p class="why">explains “i32 is Copy” in passage 6</p></li>
+<li><h4>Page 214 <span>of the PDF</span></h4><p>The key line in this error is cannot move out of type [T], a non-copy slice. With our non-generic versions of the largest function, we were only trying to find the largest i32 or char. As discussed in "Stack-Only Data: Copy" on page 65, <mark>types like i32 and char that have a known size can be stored on the stack, so they implement the Copy trait.</mark> But when we made the largest function generic, it became possible for the list parameter to have types in it that don't implement the Copy trait. Consequently, we wouldn't be able to move the value out of list[0] and into the largest variable, resulting in this error.</p><p class="why">explains “i32 is Copy” in passage 6</p></li>
+<li><h4>Page 96 <span>of the PDF</span></h4><pre tabindex="0">fn main() {
+    let s = String::from("hello");  // s comes into scope
+
+    <mark>takes_ownership(s);             // s's value moves into the function...</mark>
+                                    <mark>// ... and so is no longer valid here</mark>
+
+    <mark>let x = 5;                      // x comes into scope</mark>
+
+    <mark>makes_copy(x);                  // x would move into the function,</mark>
+                                    <mark>// but i32 is Copy, so it's okay to</mark>
+                                    <mark>// still use x afterward</mark>
+
+} // Here, x goes out of scope, then s. But because s's value was moved,
+  // nothing special happens.
+
+fn takes_ownership(some_string: String) { // some_string comes into scope
+    println!("{}", some_string);
+} // Here, some_string goes out of scope and `drop` is called. The backing
+  // memory is freed.
+
+fn makes_copy(some_integer: i32) { // some_integer comes into scope
+    println!("{}", some_integer);
+} // Here, some_integer goes out of scope. Nothing special happens.</pre></li>
+<li><h4>Page 94 <span>of the PDF</span></h4><p>If you've heard the terms shallow copy and deep copy while working with other languages, the concept of copying the pointer, length, and capacity without copying the data probably sounds like making a shallow copy. But <mark>because Rust also invalidates the first variable, instead of being called a shallow copy, it's known as a move.</mark> In this example, we would say that s1 was moved into s2. So what actually happens is shown in Figure 4-4.</p></li>
+<li><h4>Page 93 <span>of the PDF</span></h4><p>Earlier, we said that when a variable goes out of scope, Rust automatically calls the drop function and cleans up the heap memory for that variable. But Figure 4-2 shows both data pointers pointing to the same location. This is a problem: <mark>when s2 and s1 go out of scope, they will both try to free the same memory. This is known as a double free error</mark> and is one of the memory safety bugs we mentioned previously. Freeing memory twice can lead to memory corruption, which can potentially lead to security vulnerabilities.</p></li>
+<li><h4>Page 89 <span>of the PDF</span></h4><p>· Each value in Rust has a variable that's called its owner.<br>· <mark>There can be only one owner at a time.<br>· When the owner goes out of scope, the value will be dropped.</mark></p></li>
+</ol>
+<p class="soft">Not looked for yet: “shallow copying” in passage 2.</p>
+</div>
+<div class="found" id="e-code" role="tabpanel" aria-labelledby="q-code">
+<p class="soft">Searched in the part of Epistegraph’s own code that reads files, 21 files</p>
+<h3>How does it notice that a file was moved and not deleted?</h3>
+<ol>
+<li><h4><code>source.py, line 231</code></h4><pre tabindex="0"><mark>def checksum(file: str | PathLike[str]) -&gt; str:</mark>
+    <mark>"""Return the SHA-256 of the file as hex, as the reader program writes it into the card."""</mark>
+    <mark>with open(file, "rb") as data:</mark>
+        <mark>return hashlib.file_digest(data, "sha256").hexdigest()</mark></pre><p class="why">explains “sha256” in passage 2</p></li>
+<li><h4><code>intake.py, line 249</code></h4><pre tabindex="0">number = shelf.by_file.get(_plain(str(file)))
+<mark>if number is None and (same := shelf.by_sum.get(sha256)) and not self.again:</mark>
+    <mark>if Path(shelf.cards[same].file).is_file():</mark>
+        <mark>self.done += 1</mark>
+        <mark>return "left out, the same as another file"</mark>
+    name = shelf.name(file, root, same)
+    folder = str(root or "")
+    changes = {"file": str(file), "name": name, "folder": folder}
+    if name != shelf.cards[same].name:  # so that the map takes the new name
+        changes["read"] = datetime.now(UTC).isoformat()
+    source.note(shelf.folders[same], **changes)
+    shelf.put(same, shelf.folders[same])
+    self.done += 1
+    return "read already, now at another place"
+if number is None and self.again and not root:
+    name = _plain(file.stem if files.kind_of(file) == "pdf" else file.name)
+    named = [n for n, card in shelf.cards.items() if _plain(card.name) == name]
+    number = named[0] if named else None
+if number is not None and not self.again and shelf.cards[number].sha256 == sha256:
+    if root and shelf.cards[number].folder != str(root):
+        source.note(shelf.folders[number], folder=str(root))
+        shelf.put(number, shelf.folders[number])
+    self.done += 1
+    return "read already"</pre></li>
+</ol>
+</div>
+</div>
+</div>
+<p class="note">Searched on 25 December 2026 with claude-sonnet-5-6 as the reading model. Another run can find other passages. Wikipedia is under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+</div>
+</section>
+<!-- /examples -->
 <div class="wrap" id="screen">
 <div class="shots">
 <div class="tabs" role="tablist" aria-label="Screens of the app">
@@ -1787,7 +1928,31 @@ const about = {
   compute: 'Ask in plain words. The model only writes the expression, and you agree to it or change it. Then SymPy computes it, and the result is tested.',
   commands: 'Type / for the commands. The closest one stays on top even when you mistype it.',
 };
-const tabs = [...document.querySelectorAll('[role=tab]')];
+const picks = [...document.querySelectorAll('.qs button')];
+const pick = chosen => {
+  for (const some of picks) {
+    some.setAttribute('aria-selected', some === chosen);
+    some.tabIndex = some === chosen ? 0 : -1;
+    document.getElementById(some.getAttribute('aria-controls')).hidden = some !== chosen;
+  }
+};
+pick(picks[0]);
+picks.forEach((one, i) => {
+  one.addEventListener('click', () => {
+    pick(one);
+    const found = document.getElementById(one.getAttribute('aria-controls'));
+    if (found.getBoundingClientRect().top > innerHeight / 2) found.scrollIntoView();
+  });
+  one.addEventListener('keydown', event => {
+    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const next = picks[(i + step + picks.length) % picks.length];
+    next.focus();
+    pick(next);
+  });
+});
+const tabs = [...document.querySelectorAll('.tabs button')];
 const show = tab => {
   const name = tab.id.slice(2);
   for (const some of tabs) {
