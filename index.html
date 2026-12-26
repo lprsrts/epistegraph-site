@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Epistegraph: find the passages your question rests on</title>
+<title>Epistegraph: a search engine that answers with a graph of passages</title>
 <meta property="og:type" content="website">
-<meta property="og:title" content="Epistegraph">
-<meta property="og:description" content="Find the passages in your own books, papers and notes that a question rests on, in the order to read them.">
+<meta property="og:title" content="Epistegraph: a search engine that answers with a graph of passages">
+<meta property="og:description" content="A free, open source search engine for your own books, papers, notes and code. It answers with a graph of passages: what your question rests on, and what those passages rest on.">
 <meta property="og:url" content="https://epistegraph.com/">
 <meta property="og:site_name" content="Epistegraph">
 <meta property="og:image" content="https://epistegraph.com/images/share.png">
@@ -14,8 +14,41 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The name epistegraph, written in the nodes and links of a wide graph">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="description" content="A terminal app that finds the passages in your own books, papers, notes and code that a question rests on.">
+<meta name="description" content="A free, open source search engine for your own books, papers, notes and code. It answers with a graph of passages: what your question rests on, and what those passages rest on.">
 <link rel="canonical" href="https://epistegraph.com/">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://epistegraph.com/#site",
+   "name": "Epistegraph",
+   "url": "https://epistegraph.com/"
+  },
+  {
+   "@type": "SoftwareApplication",
+   "name": "Epistegraph",
+   "url": "https://epistegraph.com/",
+   "description": "A free, open source search engine for your own books, papers, notes and code. It answers with a graph of passages: what your question rests on, and what those passages rest on.",
+   "applicationCategory": "EducationalApplication",
+   "operatingSystem": "macOS, Linux",
+   "image": "https://epistegraph.com/images/share.png",
+   "license": "https://opensource.org/license/mit",
+   "isAccessibleForFree": true,
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "EUR"
+   },
+   "sameAs": [
+    "https://github.com/lprsrts/epistegraph",
+    "https://pypi.org/project/epistegraph/"
+   ]
+  }
+ ]
+}
+</script>
 <meta name="theme-color" content="#fff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="images/icon.png">
@@ -170,7 +203,7 @@ nav a.x{display:none}
 <div class="wrap intro">
 <h1>Find the passages your question rests on</h1>
 <div>
-<p>Epistegraph is a terminal app for studying from your own books, papers, notes and code. Ask a question, and it finds the passages that settle it and puts them in the order in which they build on each other.</p>
+<p>Epistegraph is a search engine for your own books, papers, notes and code, and it runs in the terminal. Ask a question, and the answer is a graph of passages: the ones that settle it, and under them the ones they build on.</p>
 <p class="go"><a href="#install">Install it</a><a href="#examples">See examples</a></p>
 </div>
 </div>
@@ -1813,6 +1846,7 @@ if number is not None and not self.again and shelf.cards[number].sha256 == sha25
 <section id="how">
 <div class="wrap">
 <h2>It searches backwards from the question</h2>
+<p class="lead">Epistemology asks what makes something knowledge and not only a belief. Epistegraph takes a small part of that: it looks in your sources for what your question rests on, then for what those passages rest on, and it draws this as a graph.</p>
 <div class="how">
 <div class="pic" role="img" aria-label="A graph of the search above. The question rests on passages 1 and 7. Passage 7 rests on 3, 4 and 6, passage 4 on 3, passage 3 on 2, and passage 6 on 5. Passage 5 uses a phrase that was not looked for yet.">
 <b class="q" style="left:50.0%;top:10.9%">?</b>
