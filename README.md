@@ -7,9 +7,9 @@
 | `index.html` | the page. The screens in it are text, taken from the app in both of its looks and in three widths |
 | `images/name-sky-*.png`, `images/e-sky-*.png` | the wide graph with the name in it, and the e for phones |
 | `images/name-*.png`, `images/icon.png` | the name at the foot of the page, and the icon of the tab |
-| `images/question-*.png` | the graph of the search that the page shows |
+| `images/question-*.png` | the graph of an earlier search for the question that the page shows |
 | `images/share.png` | the picture that is shown when the page is shared |
-| `images/passages/` | the printed passages in the screens |
+| `images/passages/` | the printed passages in the screens, each in both looks, and those in the examples |
 | `404.html`, `robots.txt`, `sitemap.xml` | the page for a wrong address, and what search engines read |
 | `_headers` | how long browsers keep the pictures, and what they may do with the page |
 
