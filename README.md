@@ -8,6 +8,7 @@
 | `images/name-sky-*.png`, `images/e-sky-*.png` | the wide graph with the name in it, and the e for phones |
 | `images/name-*.png`, `images/icon.png` | the name at the foot of the page, and the icon of the tab |
 | `images/question-*.png` | the graph of an earlier search for the question that the page shows |
+| `images/screen-*.png` | two screens of the app, for the README of Epistegraph |
 | `images/share.png` | the picture that is shown when the page is shared |
 | `images/passages/` | the printed passages in the screens, each in both looks, and those in the examples |
 | `404.html`, `robots.txt`, `sitemap.xml` | the page for a wrong address, and what search engines read |
