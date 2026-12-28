@@ -26,6 +26,6 @@ jobs:
         with:
           node-version: 22
       - name: Collect what is served
-        run: mkdir public && cp -r index.html 404.html robots.txt sitemap.xml _headers images public/
+        run: mkdir public && cp -r index.html world.js name.json 404.html robots.txt sitemap.xml _headers images public/
       - name: Deploy
         run: npx --yes wrangler@4 deploy
